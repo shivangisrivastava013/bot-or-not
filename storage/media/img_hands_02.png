@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="540" viewBox="0 0 960 540">
+  <defs>
+    <linearGradient id="grad_10b981" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#131722" />
+      <stop offset="100%" stop-color="#1e2536" />
+    </linearGradient>
+  </defs>
+  <rect width="960" height="540" fill="url(#grad_10b981)" />
+  <rect x="40" y="40" width="880" height="460" rx="16" fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="6 6" opacity="0.5" />
+  <circle cx="480" cy="220" r="70" fill="#10b981" opacity="0.15" />
+  <text x="480" y="230" fill="#10b981" font-family="system-ui, sans-serif" font-size="36" font-weight="bold" text-anchor="middle">BOT OR NOT?</text>
+  <text x="480" y="300" fill="#F5F5F2" font-family="system-ui, sans-serif" font-size="24" font-weight="600" text-anchor="middle">Hands Holding Ceramic Mug</text>
+  <text x="480" y="340" fill="#9AA3AF" font-family="monospace" font-size="16" text-anchor="middle">[ Verified Authentic Photograph ]</text>
+  <text x="480" y="440" fill="#6B7280" font-family="system-ui, sans-serif" font-size="14" text-anchor="middle">GWiCS Tech Showdown · Official Evaluation Asset</text>
+</svg>

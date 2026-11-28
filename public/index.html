@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>BOT OR NOT? · Presented by GWiCS</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+
+  <!-- App Header -->
+  <header class="app-header">
+    <div class="brand-wrapper">
+      <img src="/branding/gwics-logo.png" alt="GWiCS Logo" class="gwics-logo-img">
+      <span class="brand-title">BOT <span class="gold">OR</span> <span class="cyan">NOT?</span></span>
+    </div>
+    <div class="header-status">
+      <div id="connectionDot" class="connection-dot" title="Connection status"></div>
+      <div id="playerXpBadge" class="xp-badge" style="display: none;">
+        <span>⚡</span> <span id="headerXpCount">100</span> XP
+      </div>
+      <button id="openHostDrawerBtn" class="btn btn-outline" style="padding: 4px 10px; font-size: 12px; width: auto;" title="Host organizer controls">Host</button>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="container">
+
+    <!-- Screen 1: Lobby / Join Form -->
+    <section id="lobbyScreen" class="screen-view">
+      <div class="hero-card">
+        <img src="/branding/gwics-logo.png" alt="GWiCS Logo" class="hero-logo">
+        <h1 class="brand-title" style="font-size: 28px; margin-bottom: 6px;">BOT <span class="gold">OR</span> <span class="cyan">NOT?</span></h1>
+        <p class="hero-tagline">Human instincts. Machine imagination. Your call.</p>
+      </div>
+
+      <div class="game-card">
+        <form id="joinForm">
+          <div class="form-group">
+            <label for="pinInput" class="form-label">Game PIN</label>
+            <input type="text" id="pinInput" class="form-input pin-input" maxlength="6" placeholder="000000" required autocomplete="off">
+          </div>
+
+          <div class="form-group">
+            <label for="nameInput" class="form-label">Your Name / Nickname</label>
+            <input type="text" id="nameInput" class="form-input" maxlength="24" placeholder="e.g. Shivangi" required autocomplete="nickname">
+          </div>
+
+          <button type="submit" id="joinBtn" class="btn btn-primary" style="margin-top: 10px;">
+            Join Game
+          </button>
+        </form>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 18px;">
+          <button id="howToPlayBtn" class="btn btn-outline" style="width: auto; padding: 6px 14px; font-size: 13px;">How to Play</button>
+          <span style="font-size: 12px; color: var(--text-dim);">GWiCS Tech Showdown</span>
+        </div>
+
+        <!-- Practice Question Invitation -->
+        <div class="practice-banner">
+          <div>
+            <div style="font-weight: 600; font-size: 14px; color: var(--text-main);">Arrived early?</div>
+            <div class="practice-text">Try an unscored practice question.</div>
+          </div>
+          <button id="startPracticeBtn" class="btn btn-secondary" style="width: auto; padding: 6px 14px; font-size: 13px;">Practice</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen 2: Waiting Room -->
+    <section id="waitingScreen" class="screen-view" style="display: none;">
+      <div class="game-card" style="text-align: center; padding: 40px 20px;">
+        <div style="font-size: 40px; margin-bottom: 14px;">👋</div>
+        <h2 id="welcomePlayerName" style="font-family: var(--font-display); font-size: 24px; margin-bottom: 10px;">You’re in!</h2>
+        <div class="xp-badge" style="display: inline-flex; margin: 12px 0 20px; font-size: 16px; padding: 8px 18px;">
+          Starting balance: <strong id="waitingXpBalance" style="margin-left: 6px;">100</strong> XP
+        </div>
+        <p style="color: var(--text-muted); font-size: 16px;">Waiting for the host to launch the round.</p>
+        <div style="margin-top: 30px; font-size: 13px; color: var(--text-dim);" id="waitingConnectionStatus">
+          Connected to room PIN: <strong id="waitingRoomPin" style="color: var(--text-main);">-</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen 3: Active Question Screen -->
+    <section id="questionScreen" class="screen-view" style="display: none;">
+      <div class="game-card">
+        <div class="question-meta">
+          <span id="questionCategory">ROUND 1: REALITY CHECK</span>
+          <span id="questionTimer" class="timer-pill">25s</span>
+        </div>
+
+        <h2 id="questionPrompt" class="question-prompt">Was this image photographed or generated using AI?</h2>
+
+        <!-- Media Display (Image / Audio) -->
+        <div id="mediaContainer" class="media-container" style="display: none;">
+          <img id="questionImage" src="" alt="Competition media subject">
+        </div>
+
+        <!-- Audio Indicator -->
+        <div id="audioListenBox" class="media-container" style="display: none; flex-direction: column; gap: 12px; padding: 24px; text-align: center;">
+          <div style="font-size: 48px;">🎧</div>
+          <div style="font-family: var(--font-display); font-size: 18px; color: var(--accent-gold);">Listen to the Room Audio</div>
+          <p style="font-size: 14px; color: var(--text-muted); max-width: 320px;">The audio clip is playing on the main stage speaker. Voting will open immediately after playback completes.</p>
+        </div>
+
+        <!-- Text Passages (Round 2) -->
+        <div id="passagesContainer" class="passages-grid" style="display: none;">
+          <div class="passage-card">
+            <span class="passage-tag">PASSAGE A</span>
+            <p id="passageAText"></p>
+          </div>
+          <div class="passage-card">
+            <span class="passage-tag">PASSAGE B</span>
+            <p id="passageBText"></p>
+          </div>
+        </div>
+
+        <!-- Showdown Responses (Round 4) -->
+        <div id="showdownContainer" class="passages-grid" style="display: none;">
+          <div class="passage-card">
+            <span class="passage-tag">RESPONSE A</span>
+            <p id="responseAText"></p>
+          </div>
+          <div class="passage-card">
+            <span class="passage-tag">RESPONSE B</span>
+            <p id="responseBText"></p>
+          </div>
+          <div class="passage-card">
+            <span class="passage-tag">RESPONSE C</span>
+            <p id="responseCText"></p>
+          </div>
+        </div>
+
+        <!-- Hint Section -->
+        <div id="hintSection" style="margin-bottom: 18px;">
+          <button id="buyHintBtn" class="btn btn-hint">
+            🔍 Unlock Forensic Hint (−25 XP)
+          </button>
+          <div id="hintContentBox" class="passage-card" style="display: none; border-color: var(--accent-gold); background: rgba(255, 181, 71, 0.08); margin-top: 10px;">
+            <span class="passage-tag" style="color: var(--accent-gold);">FORENSIC HINT</span>
+            <p id="hintTextDisplay" style="font-size: 14px;"></p>
+          </div>
+        </div>
+
+        <!-- Choices Grid -->
+        <div id="choicesGrid" class="choices-grid">
+          <!-- Dynamically populated choice buttons -->
+        </div>
+
+        <!-- Lock Submission Confirmation -->
+        <div id="lockConfirmationBanner" class="lock-banner" style="display: none;">
+          <span>✓</span> <span id="lockedAnswerText">Answer locked in!</span>
+        </div>
+
+        <!-- Personal Result & Reveal Card -->
+        <div id="revealResultCard" class="result-card" style="display: none;">
+          <div id="resultHeadline" class="result-title">Correct! +100 XP</div>
+          <div id="resultStats" style="font-family: var(--font-mono); font-size: 14px; color: var(--text-main); margin: 6px 0;">
+            Balance: <span id="resultBalance">200</span> XP · Rank: <span id="resultRank">1 of 12</span>
+          </div>
+          <div class="result-tell">
+            <div style="font-family: var(--font-mono); font-size: 12px; color: var(--accent-gold); text-transform: uppercase;">Forensic Tell:</div>
+            <p id="resultTellText" style="margin-top: 4px;"></p>
+            <div id="resultProvenance" style="margin-top: 6px; font-size: 12px; color: var(--text-dim);"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Screen 4: Round Standings / Podium -->
+    <section id="standingsScreen" class="screen-view" style="display: none;">
+      <div class="game-card">
+        <h2 id="standingsTitle" style="font-family: var(--font-display); font-size: 22px; text-align: center; margin-bottom: 6px;">Current Standings</h2>
+        <p style="text-align: center; color: var(--text-muted); font-size: 14px; margin-bottom: 20px;">Scores after this round</p>
+        <table class="standings-table">
+          <thead>
+            <tr>
+              <th class="rank-col">Rank</th>
+              <th>Player</th>
+              <th style="text-align: right;">XP</th>
+            </tr>
+          </thead>
+          <tbody id="standingsTableBody">
+            <!-- Populated via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- How to Play Modal -->
+  <div id="howToPlayModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title">How to Play</h3>
+        <button id="closeHowToPlayBtn" class="close-btn">&times;</button>
+      </div>
+      <div style="font-size: 15px; color: var(--text-muted); line-height: 1.6;">
+        <p style="margin-bottom: 12px;">Welcome to <strong>BOT OR NOT?</strong>, presented by GWiCS.</p>
+        <ul style="padding-left: 20px; margin-bottom: 14px;">
+          <li style="margin-bottom: 8px;"><strong>Starting Balance:</strong> Every player begins with 100 XP.</li>
+          <li style="margin-bottom: 8px;"><strong>Correct Answer:</strong> +100 XP. Incorrect: 0 XP.</li>
+          <li style="margin-bottom: 8px;"><strong>Forensic Hints:</strong> Spend 25 XP to unlock a clue before submitting. Max 1 hint per question.</li>
+          <li style="margin-bottom: 8px;"><strong>One Submission:</strong> Once you tap your choice, your answer is locked in.</li>
+          <li style="margin-bottom: 8px;"><strong>No Speed Bonus:</strong> Accuracy and careful inspection are all that count.</li>
+        </ul>
+        <button id="dismissRulesBtn" class="btn btn-secondary" style="margin-top: 10px;">Got it!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hint Purchase Confirmation Modal -->
+  <div id="hintConfirmModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width: 420px; text-align: center;">
+      <div style="font-size: 36px; margin-bottom: 10px;">💡</div>
+      <h3 class="modal-title" style="margin-bottom: 10px;">Unlock Hint?</h3>
+      <p id="hintConfirmText" style="color: var(--text-muted); font-size: 15px; margin-bottom: 20px;">
+        Spend 25 XP on a hint? Your balance will change from 100 XP to 75 XP.
+      </p>
+      <div style="display: flex; gap: 10px;">
+        <button id="cancelHintBtn" class="btn btn-outline" style="flex: 1;">Cancel</button>
+        <button id="confirmHintBtn" class="btn btn-primary" style="flex: 1;">Buy Hint</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Host Controls Drawer (Unlocked inside the same page) -->
+  <aside id="hostDrawer" class="host-drawer">
+    <div class="app-header" style="border-bottom: 1px solid var(--border-subtle);">
+      <span class="brand-title" style="font-size: 16px;">Organizer Control Console</span>
+      <button id="closeHostDrawerBtn" class="close-btn">&times;</button>
+    </div>
+
+    <div class="host-drawer-body">
+      <!-- Host Login Gate -->
+      <div id="hostAuthGate" style="padding: 10px 0;">
+        <h4 style="font-family: var(--font-display); font-size: 17px; margin-bottom: 8px;">Organizer Access</h4>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">Enter the organizer password to access live controls.</p>
+        <div class="form-group">
+          <input type="password" id="hostPasswordInput" class="form-input" placeholder="Organizer Password" autocomplete="current-password">
+        </div>
+        <button id="hostLoginBtn" class="btn btn-primary">Unlock Console</button>
+        <div id="hostLoginError" style="color: var(--accent-red); font-size: 13px; margin-top: 8px; display: none;"></div>
+      </div>
+
+      <!-- Host Controls Panel (Shown when authorized) -->
+      <div id="hostControlsPanel" style="display: none;">
+        <!-- Status summary -->
+        <div style="background: var(--bg-surface-elevated); padding: 12px; border-radius: var(--radius-md); margin-bottom: 16px; border: 1px solid var(--border-subtle);">
+          <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px;">
+            <span>Room PIN: <strong id="hostPinDisplay" style="color: var(--accent-gold);">-</strong></span>
+            <span>Players: <strong id="hostPlayerCountDisplay">0</strong></span>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 13px;">
+            <span>Phase: <strong id="hostPhaseDisplay" style="color: var(--accent-cyan);">-</strong></span>
+            <span id="hostLeaseBadge" style="color: var(--accent-green);">Control Lease Active</span>
+          </div>
+        </div>
+
+        <!-- Projector Connection -->
+        <button id="hostConnectProjectorBtn" class="btn btn-secondary" style="margin-bottom: 16px;">
+          📽️ Connect Projector Window ↗
+        </button>
+
+        <!-- Question Flow Buttons -->
+        <h5 style="font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">Question Flow</h5>
+        <div class="host-action-grid">
+          <button id="hAdvanceIntroBtn" class="btn btn-outline" style="font-size: 13px;">Intro Card</button>
+          <button id="hLaunchPracticeBtn" class="btn btn-outline" style="font-size: 13px;">Practice Question</button>
+          <button id="hStartRound1Btn" class="btn btn-outline" style="font-size: 13px;">Start Round 1</button>
+          <button id="hStartRound2Btn" class="btn btn-outline" style="font-size: 13px;">Start Round 2</button>
+          <button id="hStartRound3Btn" class="btn btn-outline" style="font-size: 13px;">Start Round 3</button>
+          <button id="hStartRound4Btn" class="btn btn-outline" style="font-size: 13px;">Start Round 4</button>
+        </div>
+
+        <div class="host-action-grid">
+          <button id="hStartCountdownBtn" class="btn btn-primary" style="font-size: 13px;">Launch Question</button>
+          <button id="hLockSubmissionsBtn" class="btn btn-secondary" style="font-size: 13px;">Lock Submissions</button>
+          <button id="hRevealAnswerBtn" class="btn btn-primary" style="font-size: 13px; background: var(--accent-green); color: var(--bg-base);">Reveal Answer</button>
+          <button id="hNextQuestionBtn" class="btn btn-secondary" style="font-size: 13px;">Next Question</button>
+        </div>
+
+        <!-- Timer & Audio Controls -->
+        <div style="display: flex; gap: 8px; margin-bottom: 16px;">
+          <button id="hPauseTimerBtn" class="btn btn-outline" style="font-size: 13px; flex: 1;">⏸ Pause</button>
+          <button id="hResumeTimerBtn" class="btn btn-outline" style="font-size: 13px; flex: 1;">▶ Resume</button>
+          <button id="hReplayAudioBtn" class="btn btn-outline" style="font-size: 13px; flex: 1;">🔄 Replay Audio</button>
+        </div>
+
+        <!-- Secret Question Tell & Answer (Host Eyes Only) -->
+        <div id="hostAnswerKeyBox" style="background: rgba(255, 181, 71, 0.08); border: 1px dashed var(--accent-gold); padding: 12px; border-radius: var(--radius-md); margin-bottom: 16px;">
+          <div style="font-family: var(--font-mono); font-size: 12px; color: var(--accent-gold); text-transform: uppercase;">Secret Answer Key (Host Only):</div>
+          <div id="hostAnswerKeyText" style="font-weight: 700; font-size: 16px; margin: 4px 0;">-</div>
+          <div id="hostTellText" style="font-size: 13px; color: var(--text-muted);">-</div>
+        </div>
+
+        <!-- Void Question / Host Adjustments -->
+        <h5 style="font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">Emergency Adjustments</h5>
+        <div style="display: flex; gap: 8px; margin-bottom: 16px;">
+          <button id="hVoidQuestionBtn" class="btn btn-outline" style="color: var(--accent-red); border-color: var(--accent-red); font-size: 13px; flex: 1;">
+            ⚠️ Void & Refund
+          </button>
+          <button id="hManualAdjustBtn" class="btn btn-outline" style="font-size: 13px; flex: 1;">
+            Adjust Player XP
+          </button>
+        </div>
+
+        <!-- Export CSV -->
+        <button id="hExportResultsBtn" class="btn btn-outline" style="font-size: 13px;">
+          📥 Export Results CSV
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Void Confirmation Modal -->
+  <div id="voidConfirmModal" class="modal-backdrop">
+    <div class="modal-box">
+      <h3 class="modal-title" style="color: var(--accent-red);">Void Current Question</h3>
+      <p style="font-size: 14px; color: var(--text-muted); margin: 10px 0 16px;">
+        Voiding reverses points awarded to all players for this question and fully refunds any hints purchased. Host adjustments require an explicit reason for the audit trail.
+      </p>
+      <div class="form-group">
+        <label for="voidReasonInput" class="form-label">Reason for Voiding</label>
+        <input type="text" id="voidReasonInput" class="form-input" placeholder="e.g. Broken projector image / audio issue" required>
+      </div>
+      <div style="display: flex; gap: 10px;">
+        <button id="cancelVoidBtn" class="btn btn-outline" style="flex: 1;">Cancel</button>
+        <button id="confirmVoidBtn" class="btn btn-primary" style="flex: 1; background: var(--accent-red); color: white;">Confirm Void</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/player.js"></script>
+  <script src="/js/host.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

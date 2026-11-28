@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Round 4 Live Showdown Writer Portal · GWiCS</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <script src="/socket.io/socket.io.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand-wrapper">
+      <img src="/branding/gwics-logo.png" alt="GWiCS" class="gwics-logo-img">
+      <span class="brand-title">Round 4 <span class="cyan">Writer</span></span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="game-card">
+      <div class="question-meta">
+        <span>WRITER: <strong id="writerNameDisplay" style="color: var(--accent-gold);">Eboard Volunteer</strong></span>
+        <span id="writerStatus" class="timer-pill">Ready</span>
+      </div>
+
+      <h2 class="question-prompt" style="font-size: 20px;">Creative Writing Challenge</h2>
+
+      <div class="passage-card" style="margin-bottom: 20px; background: rgba(110, 231, 249, 0.08); border-color: var(--accent-cyan);">
+        <span class="passage-tag" style="color: var(--accent-cyan);">PROMPT BRIEF (MAX 60 WORDS)</span>
+        <p id="promptText" style="font-size: 15px; font-weight: 500;">
+          Write an apology from a campus robot caught stealing everyone's fries. Maximum 60 words. Include an excuse, an apology, and a promise to change.
+        </p>
+      </div>
+
+      <form id="writerForm">
+        <div class="form-group">
+          <label for="writerTextarea" class="form-label">Your Response (<span id="wordCountDisplay">0 / 60 words</span>)</label>
+          <textarea id="writerTextarea" class="form-input" rows="6" placeholder="Type your creative apology here..." required></textarea>
+        </div>
+
+        <button type="submit" id="submitTextBtn" class="btn btn-primary">
+          Submit Response to Stage
+        </button>
+      </form>
+
+      <div id="writerSubmittedBanner" class="lock-banner" style="display: none; margin-top: 16px;">
+        <span>✓</span> <span>Response received and locked for the showdown duel!</span>
+      </div>
+    </div>
+  </main>
+
+  <script src="/js/writer.js"></script>
+</body>
+</html>

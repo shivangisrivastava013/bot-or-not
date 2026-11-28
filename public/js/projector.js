@@ -1,0 +1,324 @@
+// public/js/projector.js
+
+document.addEventListener('DOMContentLoaded', () => {
+  const socket = io({ reconnection: true });
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const token = urlParams.get('token') || 'proj_default';
+
+  // DOM Elements
+  const stageLobby = document.getElementById('stageLobby');
+  const stagePinDisplay = document.getElementById('stagePinDisplay');
+  const stagePlayerCount = document.getElementById('stagePlayerCount');
+
+  const stageIntroCard = document.getElementById('stageIntroCard');
+  const stageCountdown = document.getElementById('stageCountdown');
+  const countdownNumber = document.getElementById('countdownNumber');
+
+  const stageQuestion = document.getElementById('stageQuestion');
+  const stageCategory = document.getElementById('stageCategory');
+  const stageTimer = document.getElementById('stageTimer');
+  const stagePrompt = document.getElementById('stagePrompt');
+
+  const stageImageContainer = document.getElementById('stageImageContainer');
+  const stageImage = document.getElementById('stageImage');
+  const stagePassages = document.getElementById('stagePassages');
+  const stagePassageA = document.getElementById('stagePassageA');
+  const stagePassageB = document.getElementById('stagePassageB');
+
+  const stageAudioBox = document.getElementById('stageAudioBox');
+  const roomAudioPlayer = document.getElementById('roomAudioPlayer');
+  const enableAudioBtn = document.getElementById('enableAudioBtn');
+
+  const stageShowdownGrid = document.getElementById('stageShowdownGrid');
+  const stageResponseA = document.getElementById('stageResponseA');
+  const stageResponseB = document.getElementById('stageResponseB');
+  const stageResponseC = document.getElementById('stageResponseC');
+  const stageAuthorA = document.getElementById('stageAuthorA');
+  const stageAuthorB = document.getElementById('stageAuthorB');
+  const stageAuthorC = document.getElementById('stageAuthorC');
+
+  const stageDistributionBox = document.getElementById('stageDistributionBox');
+  const stageDistributionChart = document.getElementById('stageDistributionChart');
+
+  const stageVerdictBox = document.getElementById('stageVerdictBox');
+  const stageVerdictText = document.getElementById('stageVerdictText');
+  const stageTellText = document.getElementById('stageTellText');
+  const stageProvenanceText = document.getElementById('stageProvenanceText');
+
+  const stageLeaderboard = document.getElementById('stageLeaderboard');
+  const stageLeaderboardRows = document.getElementById('stageLeaderboardRows');
+  const stageConnectionStatus = document.getElementById('stageConnectionStatus');
+
+  let audioUnlocked = false;
+  let timerInterval = null;
+  let clockOffset = 0;
+
+  // Autoplay unlock
+  enableAudioBtn.addEventListener('click', () => {
+    roomAudioPlayer.play().catch(() => {});
+    enableAudioBtn.textContent = '🔊 Audio Enabled';
+    enableAudioBtn.style.borderColor = 'var(--accent-green)';
+    enableAudioBtn.style.color = 'var(--accent-green)';
+    audioUnlocked = true;
+  });
+
+  roomAudioPlayer.addEventListener('ended', () => {
+    socket.emit('projector_audio_finished');
+  });
+
+  // Connect to server
+  socket.emit('projector_join', { token }, (res) => {
+    if (res && res.success) {
+      handleStateUpdate(res.state);
+    }
+  });
+
+  socket.on('state_update', (state) => {
+    handleStateUpdate(state);
+  });
+
+  socket.on('connect', () => {
+    stageConnectionStatus.textContent = 'Connected to live session';
+    stageConnectionStatus.style.color = 'var(--accent-green)';
+  });
+
+  socket.on('disconnect', () => {
+    stageConnectionStatus.textContent = 'Reconnecting...';
+    stageConnectionStatus.style.color = 'var(--accent-red)';
+  });
+
+  function hideAllViews() {
+    stageLobby.style.display = 'none';
+    stageIntroCard.style.display = 'none';
+    stageCountdown.style.display = 'none';
+    stageQuestion.style.display = 'none';
+    stageLeaderboard.style.display = 'none';
+  }
+
+  function handleStateUpdate(state) {
+    if (!state) return;
+    if (state.serverTime) clockOffset = state.serverTime - Date.now();
+
+    stagePinDisplay.textContent = state.pin || '------';
+    stagePlayerCount.textContent = state.playerCount || 0;
+
+    const status = state.status;
+
+    if (status === 'lobby') {
+      hideAllViews();
+      stageLobby.style.display = 'block';
+      return;
+    }
+
+    if (status === 'intro') {
+      hideAllViews();
+      stageIntroCard.style.display = 'block';
+      return;
+    }
+
+    if (status === 'countdown') {
+      hideAllViews();
+      stageCountdown.style.display = 'flex';
+      runCountdownAnimation();
+      return;
+    }
+
+    if (status === 'round_standings' || status === 'finished') {
+      hideAllViews();
+      renderLeaderboard(state.standings || [], status === 'finished');
+      stageLeaderboard.style.display = 'block';
+      return;
+    }
+
+    if (status === 'question_active' || status === 'audio_playback' || status === 'locked' || status === 'reveal' || status === 'practice_active' || status === 'practice_reveal' || status === 'showdown_voting' || status === 'showdown_reveal') {
+      hideAllViews();
+      renderQuestion(state);
+      stageQuestion.style.display = 'block';
+      return;
+    }
+  }
+
+  function runCountdownAnimation() {
+    let count = 3;
+    countdownNumber.textContent = count;
+    const interval = setInterval(() => {
+      count--;
+      if (count > 0) {
+        countdownNumber.textContent = count;
+      } else {
+        clearInterval(interval);
+      }
+    }, 900);
+  }
+
+  function renderQuestion(state) {
+    const q = state.question;
+    const status = state.status;
+    if (!q) return;
+
+    stageCategory.textContent = q.isPractice ? 'PRACTICE QUESTION' : `ROUND ${state.currentRound}: ${q.title || ''}`;
+    stagePrompt.textContent = q.prompt || 'Your call: Human or AI?';
+
+    startCountdown(state.deadlineMs, state.isPaused, state.pausedRemainingMs);
+
+    // Media
+    if (q.type === 'image' && q.mediaId) {
+      stageImageContainer.style.display = 'flex';
+      stagePassages.style.display = 'none';
+      stageAudioBox.style.display = 'none';
+      stageShowdownGrid.style.display = 'none';
+      stageImage.src = `/api/media/${q.mediaId}`;
+    } else if (q.type === 'text') {
+      stageImageContainer.style.display = 'none';
+      stagePassages.style.display = 'grid';
+      stageAudioBox.style.display = 'none';
+      stageShowdownGrid.style.display = 'none';
+      stagePassageA.textContent = q.passageA || '';
+      stagePassageB.textContent = q.passageB || '';
+    } else if (q.type === 'audio') {
+      stageImageContainer.style.display = 'none';
+      stagePassages.style.display = 'none';
+      stageAudioBox.style.display = 'flex';
+      stageShowdownGrid.style.display = 'none';
+
+      if (status === 'audio_playback' && q.mediaId) {
+        roomAudioPlayer.src = `/api/media/${q.mediaId}`;
+        roomAudioPlayer.play().catch(e => console.warn('Autoplay prevented:', e));
+      }
+    } else if (status === 'showdown_voting' || status === 'showdown_reveal') {
+      stageImageContainer.style.display = 'none';
+      stagePassages.style.display = 'none';
+      stageAudioBox.style.display = 'none';
+      stageShowdownGrid.style.display = 'grid';
+
+      const cards = state.showdownCards || {};
+      stageResponseA.textContent = cards['Response A']?.text || '';
+      stageResponseB.textContent = cards['Response B']?.text || '';
+      stageResponseC.textContent = cards['Response C']?.text || '';
+
+      if (status === 'showdown_reveal') {
+        stageAuthorA.style.display = 'block';
+        stageAuthorA.textContent = cards['Response A']?.isRevealed ? `${cards['Response A'].isRevealed} (${cards['Response A'].authorName})` : '';
+        stageAuthorB.style.display = 'block';
+        stageAuthorB.textContent = cards['Response B']?.isRevealed ? `${cards['Response B'].isRevealed} (${cards['Response B'].authorName})` : '';
+        stageAuthorC.style.display = 'block';
+        stageAuthorC.textContent = cards['Response C']?.isRevealed ? `${cards['Response C'].isRevealed} (${cards['Response C'].authorName})` : '';
+      } else {
+        stageAuthorA.style.display = 'none';
+        stageAuthorB.style.display = 'none';
+        stageAuthorC.style.display = 'none';
+      }
+    }
+
+    // Answer Distribution (ONLY shown in locked or reveal!)
+    if (status === 'locked' || status === 'reveal' || status === 'practice_reveal' || status === 'showdown_reveal') {
+      renderDistribution(state.distribution || {}, q.options || ['Photographed', 'AI-generated']);
+      stageDistributionBox.style.display = 'block';
+    } else {
+      stageDistributionBox.style.display = 'none';
+    }
+
+    // Verdict Reveal
+    if (status === 'reveal' || status === 'practice_reveal' || status === 'showdown_reveal') {
+      stageVerdictBox.style.display = 'block';
+      stageVerdictText.textContent = q.answer || 'REVEALED';
+      stageTellText.textContent = q.tell || '';
+      stageProvenanceText.textContent = q.provenance ? `Provenance: ${q.provenance}` : '';
+    } else {
+      stageVerdictBox.style.display = 'none';
+    }
+  }
+
+  function renderDistribution(dist, options) {
+    stageDistributionChart.innerHTML = '';
+    let totalVotes = 0;
+    for (const count of Object.values(dist)) totalVotes += count;
+
+    options.forEach(opt => {
+      const count = dist[opt] || 0;
+      const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0;
+
+      const row = document.createElement('div');
+      row.className = 'dist-bar-row';
+      row.innerHTML = `
+        <div class="dist-label">${opt}</div>
+        <div class="dist-track">
+          <div class="dist-fill" style="width: ${pct}%;"></div>
+        </div>
+        <div class="dist-count">${pct}% <span style="font-size: 1.4vmin; color: var(--text-muted);">(${count})</span></div>
+      `;
+      stageDistributionChart.appendChild(row);
+    });
+  }
+
+  function renderLeaderboard(standings, isFinal) {
+    document.getElementById('stageLeaderboardTitle').textContent = isFinal ? '🏆 Final Championship Podium' : 'Current Standings';
+    stageLeaderboardRows.innerHTML = '';
+
+    const maxScore = standings[0]?.balance || 100;
+
+    standings.slice(0, 8).forEach((item, idx) => {
+      const pct = Math.max(10, Math.round((item.balance / maxScore) * 100));
+      const row = document.createElement('div');
+      row.className = 'passage-card';
+      row.style.display = 'flex';
+      row.style.alignItems = 'center';
+      row.style.gap = '2vw';
+      row.style.padding = '1.5vh 2vw';
+
+      row.innerHTML = `
+        <span style="font-family: var(--font-display); font-size: 2.8vmin; font-weight: 800; color: ${idx === 0 ? 'var(--accent-gold)' : 'var(--text-muted)'}; width: 60px;">#${item.rank}</span>
+        <span style="font-size: 2.4vmin; font-weight: 700; width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.displayName}</span>
+        <div style="flex: 1; height: 3vh; background: var(--bg-surface-elevated); border-radius: var(--radius-pill); overflow: hidden;">
+          <div style="height: 100%; width: ${pct}%; background: linear-gradient(90deg, var(--accent-gold), var(--accent-cyan)); border-radius: var(--radius-pill);"></div>
+        </div>
+        <span style="font-family: var(--font-display); font-size: 2.6vmin; font-weight: 800; color: var(--accent-gold);">${item.balance} XP</span>
+      `;
+      stageLeaderboardRows.appendChild(row);
+    });
+  }
+
+  function startCountdown(deadlineMs, isPaused, pausedRemainingMs) {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+
+    if (!deadlineMs && !isPaused) {
+      stageTimer.textContent = 'Listen';
+      stageTimer.classList.remove('urgent');
+      return;
+    }
+
+    const updateDisplay = () => {
+      let remainingMs = 0;
+      if (isPaused) {
+        remainingMs = pausedRemainingMs || 0;
+      } else {
+        const now = Date.now() + clockOffset;
+        remainingMs = Math.max(0, deadlineMs - now);
+      }
+
+      const seconds = Math.ceil(remainingMs / 1000);
+      stageTimer.textContent = `${seconds}s`;
+
+      if (seconds <= 5) {
+        stageTimer.classList.add('urgent');
+      } else {
+        stageTimer.classList.remove('urgent');
+      }
+
+      if (remainingMs <= 0 && !isPaused) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        stageTimer.textContent = '0s';
+      }
+    };
+
+    updateDisplay();
+    if (!isPaused) {
+      timerInterval = setInterval(updateDisplay, 250);
+    }
+  }
+});
