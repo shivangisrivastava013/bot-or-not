@@ -4,15 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>BOT OR NOT? · Presented by GWiCS</title>
-  <link rel="stylesheet" href="/css/app.css">
-  <script src="/socket.io/socket.io.js"></script>
+  <link rel="stylesheet" href="./css/app.css">
+  <script src="./js/vendor/socket.io.min.js"></script>
+  <script src="./js/vendor/peerjs.min.js"></script>
+  <script src="./js/network.js"></script>
+  <script src="./js/client_engine.js"></script>
 </head>
 <body>
 
   <!-- App Header -->
   <header class="app-header">
     <div class="brand-wrapper">
-      <img src="/branding/gwics-logo.png" alt="GWiCS Logo" class="gwics-logo-img">
+      <img src="./branding/gwics-logo.png" alt="GWiCS Logo" class="gwics-logo-img">
       <span class="brand-title">BOT <span class="gold">OR</span> <span class="cyan">NOT?</span></span>
     </div>
     <div class="header-status">
@@ -30,7 +33,7 @@
     <!-- Screen 1: Lobby / Join Form -->
     <section id="lobbyScreen" class="screen-view">
       <div class="hero-card">
-        <img src="/branding/gwics-logo.png" alt="GWiCS Logo" class="hero-logo">
+        <img src="./branding/gwics-logo.png" alt="GWiCS Logo" class="hero-logo">
         <h1 class="brand-title" style="font-size: 28px; margin-bottom: 6px;">BOT <span class="gold">OR</span> <span class="cyan">NOT?</span></h1>
         <p class="hero-tagline">Human instincts. Machine imagination. Your call.</p>
       </div>
@@ -146,7 +149,7 @@
 
         <!-- Choices Grid -->
         <div id="choicesGrid" class="choices-grid">
-          <!-- Dynamically populated choice buttons -->
+          <!-- Populated via JS -->
         </div>
 
         <!-- Lock Submission Confirmation -->
@@ -334,8 +337,8 @@
     </div>
   </div>
 
-  <script src="/js/player.js"></script>
-  <script src="/js/host.js"></script>
-  <script src="/js/app.js"></script>
+  <script src="./js/player.js"></script>
+  <script src="./js/host.js"></script>
+  <script src="./js/app.js"></script>
 </body>
 </html>

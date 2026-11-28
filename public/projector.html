@@ -4,8 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>BOT OR NOT? · Stage Presentation</title>
-  <link rel="stylesheet" href="/css/app.css">
-  <script src="/socket.io/socket.io.js"></script>
+  <link rel="stylesheet" href="./css/app.css">
+  <script src="./js/vendor/socket.io.min.js"></script>
+  <script src="./js/vendor/peerjs.min.js"></script>
+  <script src="./js/network.js"></script>
+  <script src="./js/client_engine.js"></script>
   <style>
     body {
       overflow: hidden;
@@ -50,7 +53,6 @@
       color: var(--text-dim);
     }
 
-    /* Giant PIN display */
     .pin-hero-box {
       background: var(--bg-surface);
       border: 2px solid var(--border-accent);
@@ -69,7 +71,6 @@
       margin: 1.5vh 0;
     }
 
-    /* Distribution Chart */
     .distribution-chart {
       width: 100%;
       max-width: 800px;
@@ -114,7 +115,6 @@
       font-weight: 700;
     }
 
-    /* Big Countdown Overlay */
     .countdown-overlay {
       font-family: var(--font-display);
       font-size: 18vmin;
@@ -135,8 +135,8 @@
     <!-- Header -->
     <header class="stage-header">
       <div style="display: flex; align-items: center; gap: 18px;">
-        <img src="/branding/gwics-logo.png" alt="GWiCS" style="height: 6vh;">
-        <img src="/branding/njit-logo.png" alt="NJIT" style="height: 4vh;">
+        <img src="./branding/gwics-logo.png" alt="GWiCS" style="height: 6vh;">
+        <img src="./branding/njit-logo.png" alt="NJIT" style="height: 4vh;">
       </div>
       <div style="font-family: var(--font-display); font-size: 3.5vmin; font-weight: 800;">
         BOT <span style="color: var(--accent-gold);">OR</span> <span style="color: var(--accent-cyan);">NOT?</span>
@@ -244,9 +244,7 @@
           <div style="font-family: var(--font-mono); font-size: 1.8vmin; color: var(--text-muted); text-transform: uppercase; margin-bottom: 1vh;">
             Room Answer Distribution:
           </div>
-          <div id="stageDistributionChart" class="distribution-chart">
-            <!-- Populated via JS -->
-          </div>
+          <div id="stageDistributionChart" class="distribution-chart"></div>
         </div>
 
         <!-- Reveal Verdict -->
@@ -254,9 +252,7 @@
           <div style="display: inline-flex; align-items: center; gap: 12px; background: var(--accent-gold); color: var(--bg-base); font-family: var(--font-display); font-size: 3.5vmin; font-weight: 900; padding: 1vh 3vw; border-radius: var(--radius-pill);">
             VERDICT: <span id="stageVerdictText">AI-GENERATED</span>
           </div>
-          <div style="font-size: 2.2vmin; color: var(--text-main); margin-top: 1.5vh; max-width: 800px; margin-inline: auto;" id="stageTellText">
-            <!-- Tell description -->
-          </div>
+          <div style="font-size: 2.2vmin; color: var(--text-main); margin-top: 1.5vh; max-width: 800px; margin-inline: auto;" id="stageTellText"></div>
           <div id="stageProvenanceText" style="font-family: var(--font-mono); font-size: 1.6vmin; color: var(--text-muted); margin-top: 0.8vh;"></div>
         </div>
       </div>
@@ -266,9 +262,7 @@
         <h2 id="stageLeaderboardTitle" style="font-family: var(--font-display); font-size: 4vmin; text-align: center; margin-bottom: 2vh;">
           Top Standings
         </h2>
-        <div id="stageLeaderboardRows" style="display: flex; flex-direction: column; gap: 1vh;">
-          <!-- Populated via JS -->
-        </div>
+        <div id="stageLeaderboardRows" style="display: flex; flex-direction: column; gap: 1vh;"></div>
       </div>
 
     </main>
@@ -280,6 +274,6 @@
     </footer>
   </div>
 
-  <script src="/js/projector.js"></script>
+  <script src="./js/projector.js"></script>
 </body>
 </html>

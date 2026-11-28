@@ -4,13 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Round 4 Live Showdown Writer Portal · GWiCS</title>
-  <link rel="stylesheet" href="/css/app.css">
-  <script src="/socket.io/socket.io.js"></script>
+  <link rel="stylesheet" href="./css/app.css">
+  <script src="./js/vendor/socket.io.min.js"></script>
+  <script src="./js/vendor/peerjs.min.js"></script>
+  <script src="./js/network.js"></script>
+  <script src="./js/client_engine.js"></script>
 </head>
 <body>
   <header class="app-header">
     <div class="brand-wrapper">
-      <img src="/branding/gwics-logo.png" alt="GWiCS" class="gwics-logo-img">
+      <img src="./branding/gwics-logo.png" alt="GWiCS" class="gwics-logo-img">
       <span class="brand-title">Round 4 <span class="cyan">Writer</span></span>
     </div>
   </header>
@@ -48,6 +51,6 @@
     </div>
   </main>
 
-  <script src="/js/writer.js"></script>
+  <script src="./js/writer.js"></script>
 </body>
 </html>

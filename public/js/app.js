@@ -1,14 +1,12 @@
 // public/js/app.js
 document.addEventListener('DOMContentLoaded', () => {
-  const socket = io({
-    reconnection: true,
-    reconnectionAttempts: 20,
-    reconnectionDelay: 1000
-  });
+  // Initialize Universal Network Bus (supports Socket.io AND static WebRTC / BroadcastChannel)
+  const bus = new UniversalNetworkBus();
+  bus.init('player');
 
   // Initialize Player and Host controllers
-  const player = new PlayerClient(socket);
-  const host = new HostClient(socket);
+  const player = new PlayerClient(bus);
+  const host = new HostClient(bus);
 
   // How to play modal logic
   const howToPlayBtn = document.getElementById('howToPlayBtn');

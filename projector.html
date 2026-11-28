@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BOT OR NOT? · Stage Presentation</title>
+  <link rel="stylesheet" href="./css/app.css">
+  <script src="./js/vendor/socket.io.min.js"></script>
+  <script src="./js/vendor/peerjs.min.js"></script>
+  <script src="./js/network.js"></script>
+  <script src="./js/client_engine.js"></script>
+  <style>
+    body {
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 30%, #171d29 0%, #0c0e14 100%);
+    }
+
+    .projector-stage {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 3vh 4vw;
+    }
+
+    .stage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--border-subtle);
+      padding-bottom: 1.5vh;
+    }
+
+    .stage-center {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2vh 0;
+      position: relative;
+    }
+
+    .stage-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 1.5vh;
+      font-family: var(--font-mono);
+      font-size: 1.6vmin;
+      color: var(--text-dim);
+    }
+
+    .pin-hero-box {
+      background: var(--bg-surface);
+      border: 2px solid var(--border-accent);
+      border-radius: var(--radius-lg);
+      padding: 4vh 5vw;
+      text-align: center;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    }
+
+    .giant-pin {
+      font-family: var(--font-mono);
+      font-size: 9vmin;
+      font-weight: 800;
+      letter-spacing: 0.15em;
+      color: var(--accent-gold);
+      margin: 1.5vh 0;
+    }
+
+    .distribution-chart {
+      width: 100%;
+      max-width: 800px;
+      margin-top: 2vh;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5vh;
+    }
+
+    .dist-bar-row {
+      display: flex;
+      align-items: center;
+      gap: 2vw;
+      font-family: var(--font-display);
+      font-size: 2.2vmin;
+    }
+
+    .dist-label {
+      width: 250px;
+      text-align: right;
+    }
+
+    .dist-track {
+      flex: 1;
+      height: 4vh;
+      background: var(--bg-surface-elevated);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .dist-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-gold), var(--accent-cyan));
+      border-radius: var(--radius-pill);
+      transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .dist-count {
+      width: 60px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+    }
+
+    .countdown-overlay {
+      font-family: var(--font-display);
+      font-size: 18vmin;
+      font-weight: 900;
+      color: var(--accent-gold);
+      animation: pulse 1s infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { transform: scale(0.95); opacity: 0.8; }
+      to { transform: scale(1.05); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="projector-stage">
+    <!-- Header -->
+    <header class="stage-header">
+      <div style="display: flex; align-items: center; gap: 18px;">
+        <img src="./branding/gwics-logo.png" alt="GWiCS" style="height: 6vh;">
+        <img src="./branding/njit-logo.png" alt="NJIT" style="height: 4vh;">
+      </div>
+      <div style="font-family: var(--font-display); font-size: 3.5vmin; font-weight: 800;">
+        BOT <span style="color: var(--accent-gold);">OR</span> <span style="color: var(--accent-cyan);">NOT?</span>
+      </div>
+      <div>
+        <button id="enableAudioBtn" class="btn btn-secondary" style="font-size: 1.4vmin; padding: 6px 14px; width: auto;">
+          🔊 Enable Room Audio
+        </button>
+      </div>
+    </header>
+
+    <!-- Center Stage -->
+    <main class="stage-center">
+
+      <!-- View 1: Lobby View -->
+      <div id="stageLobby" class="pin-hero-box" style="display: block;">
+        <p style="font-family: var(--font-mono); font-size: 2vmin; color: var(--text-muted); text-transform: uppercase;">
+          Join on your phone at this room code
+        </p>
+        <div id="stagePinDisplay" class="giant-pin">------</div>
+        <p style="font-size: 2.2vmin; color: var(--text-muted);">
+          Joined players: <strong id="stagePlayerCount" style="color: var(--text-main);">0</strong>
+        </p>
+      </div>
+
+      <!-- View 2: Historical Intro Card -->
+      <div id="stageIntroCard" class="pin-hero-box" style="display: none; max-width: 900px; text-align: left;">
+        <div style="font-family: var(--font-mono); font-size: 2vmin; color: var(--accent-gold); text-transform: uppercase; margin-bottom: 1vh;">
+          1950: The Imitation Game
+        </div>
+        <h2 style="font-family: var(--font-display); font-size: 4vmin; font-weight: 800; line-height: 1.2; margin-bottom: 2vh;">
+          Can machines imitate human intelligence?
+        </h2>
+        <p style="font-size: 2.4vmin; color: var(--text-main); line-height: 1.6; margin-bottom: 2vh;">
+          In 1950, Alan Turing proposed examining machine intelligence through an imitation game involving natural communication.
+        </p>
+        <p style="font-size: 2vmin; color: var(--text-muted); line-height: 1.6;">
+          Today, you’ll test your own instincts across images, writing, synthesized voices, and a live creative showdown.
+        </p>
+      </div>
+
+      <!-- View 3: 3-Second Preparation Countdown -->
+      <div id="stageCountdown" style="display: none;">
+        <div id="countdownNumber" class="countdown-overlay">3</div>
+      </div>
+
+      <!-- View 4: Active Question Display -->
+      <div id="stageQuestion" style="display: none; width: 100%; max-width: 1100px; text-align: center;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2vh;">
+          <span id="stageCategory" style="font-family: var(--font-mono); font-size: 2vmin; color: var(--accent-gold); text-transform: uppercase;">ROUND 1: REALITY CHECK</span>
+          <span id="stageTimer" class="timer-pill" style="font-size: 2.5vmin; padding: 6px 16px;">25s</span>
+        </div>
+
+        <h2 id="stagePrompt" style="font-family: var(--font-display); font-size: 3.5vmin; margin-bottom: 2.5vh; text-wrap: balance;">
+          Was this image photographed or generated using AI?
+        </h2>
+
+        <!-- Image Media -->
+        <div id="stageImageContainer" style="display: none; width: 100%; max-height: 48vh; justify-content: center; margin-bottom: 2vh;">
+          <img id="stageImage" src="" alt="Competition Media" style="max-height: 48vh; max-width: 100%; object-fit: contain; border-radius: var(--radius-md); border: 2px solid var(--border-subtle);">
+        </div>
+
+        <!-- Text Passages -->
+        <div id="stagePassages" style="display: none; display: grid; grid-template-columns: 1fr 1fr; gap: 2vw; text-align: left; margin-bottom: 2vh;">
+          <div class="passage-card" style="font-size: 2.2vmin; padding: 2vh 2vw;">
+            <span class="passage-tag">PASSAGE A</span>
+            <p id="stagePassageA"></p>
+          </div>
+          <div class="passage-card" style="font-size: 2.2vmin; padding: 2vh 2vw;">
+            <span class="passage-tag">PASSAGE B</span>
+            <p id="stagePassageB"></p>
+          </div>
+        </div>
+
+        <!-- Audio Waveform Visualizer -->
+        <div id="stageAudioBox" style="display: none; flex-direction: column; align-items: center; gap: 2vh; padding: 4vh;">
+          <div style="font-size: 8vmin;">🎧</div>
+          <div style="font-family: var(--font-display); font-size: 3vmin; color: var(--accent-gold);">
+            Listening to Room Audio...
+          </div>
+          <audio id="roomAudioPlayer" preload="auto"></audio>
+        </div>
+
+        <!-- Showdown Responses (Round 4) -->
+        <div id="stageShowdownGrid" style="display: none; grid-template-columns: repeat(3, 1fr); gap: 1.5vw; text-align: left; margin-bottom: 2vh;">
+          <div class="passage-card" style="font-size: 1.9vmin; padding: 2vh 1.5vw;">
+            <span class="passage-tag">RESPONSE A</span>
+            <p id="stageResponseA"></p>
+            <div id="stageAuthorA" style="margin-top: 1vh; font-weight: 700; color: var(--accent-cyan); display: none;"></div>
+          </div>
+          <div class="passage-card" style="font-size: 1.9vmin; padding: 2vh 1.5vw;">
+            <span class="passage-tag">RESPONSE B</span>
+            <p id="stageResponseB"></p>
+            <div id="stageAuthorB" style="margin-top: 1vh; font-weight: 700; color: var(--accent-cyan); display: none;"></div>
+          </div>
+          <div class="passage-card" style="font-size: 1.9vmin; padding: 2vh 1.5vw;">
+            <span class="passage-tag">RESPONSE C</span>
+            <p id="stageResponseC"></p>
+            <div id="stageAuthorC" style="margin-top: 1vh; font-weight: 700; color: var(--accent-cyan); display: none;"></div>
+          </div>
+        </div>
+
+        <!-- Room Answer Distribution (Shown after submissions lock) -->
+        <div id="stageDistributionBox" style="display: none;">
+          <div style="font-family: var(--font-mono); font-size: 1.8vmin; color: var(--text-muted); text-transform: uppercase; margin-bottom: 1vh;">
+            Room Answer Distribution:
+          </div>
+          <div id="stageDistributionChart" class="distribution-chart"></div>
+        </div>
+
+        <!-- Reveal Verdict -->
+        <div id="stageVerdictBox" style="display: none; margin-top: 2vh;">
+          <div style="display: inline-flex; align-items: center; gap: 12px; background: var(--accent-gold); color: var(--bg-base); font-family: var(--font-display); font-size: 3.5vmin; font-weight: 900; padding: 1vh 3vw; border-radius: var(--radius-pill);">
+            VERDICT: <span id="stageVerdictText">AI-GENERATED</span>
+          </div>
+          <div style="font-size: 2.2vmin; color: var(--text-main); margin-top: 1.5vh; max-width: 800px; margin-inline: auto;" id="stageTellText"></div>
+          <div id="stageProvenanceText" style="font-family: var(--font-mono); font-size: 1.6vmin; color: var(--text-muted); margin-top: 0.8vh;"></div>
+        </div>
+      </div>
+
+      <!-- View 5: Leaderboard / Podium -->
+      <div id="stageLeaderboard" style="display: none; width: 100%; max-width: 800px;">
+        <h2 id="stageLeaderboardTitle" style="font-family: var(--font-display); font-size: 4vmin; text-align: center; margin-bottom: 2vh;">
+          Top Standings
+        </h2>
+        <div id="stageLeaderboardRows" style="display: flex; flex-direction: column; gap: 1vh;"></div>
+      </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="stage-footer">
+      <span>Graduate Women in Computing Society (GWiCS) · NJIT</span>
+      <span id="stageConnectionStatus">Connected to live session</span>
+    </footer>
+  </div>
+
+  <script src="./js/projector.js"></script>
+</body>
+</html>
