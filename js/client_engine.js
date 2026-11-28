@@ -1,6 +1,371 @@
 // public/js/client_engine.js
 // Client-side Authoritative Game Engine & Score Ledger for GitHub Pages execution
 
+const CLIENT_COMPETITION_PACK = {
+  "id": "official_gwics_v1",
+  "name": "BOT OR NOT? \u00b7 GWiCS Championship Pack",
+  "version": "1.0.0",
+  "author": "Graduate Women in Computing Society (GWiCS)",
+  "practiceQuestion": {
+    "id": "practice_01",
+    "round": 0,
+    "title": "Practice Question",
+    "type": "image",
+    "prompt": "Was this image photographed or generated using AI?",
+    "mediaId": "media_practice_01",
+    "options": [
+      "Photographed",
+      "AI-generated"
+    ],
+    "answer": "AI-generated",
+    "hint": "Look at the symmetry of the reflections on the glass table and check fine text.",
+    "tell": "The reflections on the glass don't match the light fixtures, and text in the background is blurred and distorted.",
+    "provenance": "Synthesized with FLUX.1 for orientation calibration.",
+    "isPractice": true
+  },
+  "rounds": [
+    {
+      "roundNumber": 1,
+      "title": "Reality Check",
+      "subtitle": "Six images. Can you identify their origin?",
+      "historicalContext": "Computer-made images have a long history. Artist Harold Cohen began exploring computer-generated art decades before today's image generators. His AARON project helped develop the relationship between programming and art beginning in the late 1960s.",
+      "timeLimitSeconds": 25,
+      "questions": [
+        {
+          "id": "r1_q1",
+          "subject": "Campus walkway",
+          "type": "image",
+          "prompt": "Was this image photographed or generated using AI?",
+          "mediaId": "img_walkway_01",
+          "options": [
+            "Photographed",
+            "AI-generated"
+          ],
+          "answer": "AI-generated",
+          "hint": "Compare the direction of the light with the shadows and reflections, and inspect text on posters.",
+          "tell": "The text on the signs is garbled nonsense, and the shadows fall in conflicting directions.",
+          "provenance": "Midjourney v6.1 generation (prompt: 'photorealistic smartphone photo of a busy university campus walkway, daytime')",
+          "origin": "AI"
+        },
+        {
+          "id": "r1_q2",
+          "subject": "Hands holding coffee cup",
+          "type": "image",
+          "prompt": "Was this image photographed or generated using AI?",
+          "mediaId": "img_hands_02",
+          "options": [
+            "Photographed",
+            "AI-generated"
+          ],
+          "answer": "Photographed",
+          "hint": "Check finger counts, cuticle lines, and surface imperfections on the ceramic mug.",
+          "tell": "Five anatomically accurate fingers per hand, natural wrinkles, authentic skin translucency, and a real chip in the ceramic.",
+          "provenance": "Attributed authentic photograph from GWiCS archive (CC-BY).",
+          "origin": "HUMAN"
+        },
+        {
+          "id": "r1_q3",
+          "subject": "City skyline at sunset",
+          "type": "image",
+          "prompt": "Was this image photographed or generated using AI?",
+          "mediaId": "img_skyline_03",
+          "options": [
+            "Photographed",
+            "AI-generated"
+          ],
+          "answer": "AI-generated",
+          "hint": "Look closely at the architectural logic of repeating windows and river water reflections.",
+          "tell": "The water reflections do not align with individual spire heights, and several hybrid skyscrapers do not exist.",
+          "provenance": "DALL-E 3 synthesis ('photorealistic smartphone photo of Newark NJ skyline at sunset from across the river')",
+          "origin": "AI"
+        },
+        {
+          "id": "r1_q4",
+          "subject": "Messy study desk",
+          "type": "image",
+          "prompt": "Was this image photographed or generated using AI?",
+          "mediaId": "img_desk_04",
+          "options": [
+            "Photographed",
+            "AI-generated"
+          ],
+          "answer": "Photographed",
+          "hint": "Trace cable paths from wall chargers to laptops and look at handwritten margins.",
+          "tell": "Every USB cable traces accurately to a physical port, and handwritten margin notes contain legible course notes.",
+          "provenance": "Verified candid photo from an NJIT student study session.",
+          "origin": "HUMAN"
+        },
+        {
+          "id": "r1_q5",
+          "subject": "Student portrait",
+          "type": "image",
+          "prompt": "Was this image photographed or generated using AI?",
+          "mediaId": "img_portrait_05",
+          "options": [
+            "Photographed",
+            "AI-generated"
+          ],
+          "answer": "AI-generated",
+          "hint": "Inspect earring asymmetry, hairline contact with background, and iris patterns.",
+          "tell": "Slight plastic sheen across cheekbones, mismatched hoop earring geometry, and background bokeh melting into shoulder fabric.",
+          "provenance": "Stable Diffusion XL generation ('photorealistic portrait of smiling graduate student on campus')",
+          "origin": "AI"
+        },
+        {
+          "id": "r1_q6",
+          "subject": "Campus architecture with unusual reflections",
+          "type": "image",
+          "prompt": "Was this image photographed or generated using AI?",
+          "mediaId": "img_courtyard_06",
+          "options": [
+            "Photographed",
+            "AI-generated"
+          ],
+          "answer": "Photographed",
+          "hint": "Do not assume that an unusual angle or strange lens perspective automatically means AI.",
+          "tell": "Reality can look weirder than AI. The distorted glass geometry is an actual architectural curved curtain wall.",
+          "provenance": "Verified photograph of campus courtyard taken by an architecture department student.",
+          "origin": "HUMAN"
+        }
+      ]
+    },
+    {
+      "roundNumber": 2,
+      "title": "Between the Lines",
+      "subtitle": "Words can suggest personality and intention. Which passage was written by a human?",
+      "historicalContext": "The original imitation game centered on conversation. Words can suggest personality, emotion, and intention, even when the writer is hidden. In his 1950 paper, Alan Turing proposed exploring machine intelligence through text-based interaction.",
+      "timeLimitSeconds": 40,
+      "questions": [
+        {
+          "id": "r2_q1",
+          "type": "text",
+          "brief": "Apologize for missing a group meeting",
+          "passageA": "Hey team, I'm so sorry I couldn't make it to our sync earlier today. My laptop froze during an OS update and locked me out of Slack. I've already reviewed the shared Google doc and left comments on section 3. Let me know what else I can take on tonight!",
+          "passageB": "Dear colleagues, please accept my sincere apologies for my unanticipated absence from our scheduled meeting today. Regrettably, unforeseen technical difficulties impeded my connectivity. I remain deeply committed to our collective objectives and look forward to diligently reviewing all disseminated notes at your earliest convenience.",
+          "humanAuthor": "Passage A",
+          "answer": "Passage A",
+          "hint": "Compare how each passage handles the specific situation, rather than judging grammar alone.",
+          "tell": "Passage A has natural casual urgency, specific grounding (laptop freeze, section 3 comments), whereas Passage B uses overly formal generic padding.",
+          "provenance": "Passage A written by NJIT eboard volunteer; Passage B generated by Claude 3.5 Sonnet."
+        },
+        {
+          "id": "r2_q2",
+          "type": "text",
+          "brief": "Describe walking across campus in the rain",
+          "passageA": "The rain descended upon the historic grounds like a liquid veil, transforming the campus pathways into shimmering mirrors of contemplative beauty. Each droplet danced gracefully across the asphalt, inviting scholarly reflections on the serene passage of time amid autumnal splendor.",
+          "passageB": "Wind kept flipping my cheap umbrella inside out right outside the library. By the time I dashed into the CS building, my sneakers were completely soaked and squeaking down the hallway. At least the coffee cart was still open.",
+          "humanAuthor": "Passage B",
+          "answer": "Passage B",
+          "hint": "Notice physical friction and specific sensory details versus high-flown poetic cliches.",
+          "tell": "Passage B includes real friction (squeaking sneakers, inside-out umbrella) that human students experience, whereas Passage A is filled with stock AI imagery.",
+          "provenance": "Passage B written by GWiCS member; Passage A generated by GPT-4o."
+        },
+        {
+          "id": "r2_q3",
+          "type": "text",
+          "brief": "Encourage a friend before an exam",
+          "passageA": "You've got this! Remember you spent three solid days grinding through those dynamic programming problems and you understand the recursion trees now. Get a solid night's sleep, grab a matcha in the morning, and trust your prep. Text me when you're done!",
+          "passageB": "As you stand upon the threshold of this impending academic assessment, remember that true success lies within steadfast diligence. May clarity of mind guide your pencil through every algorithmic trial, and may fortune illuminate the depths of your vast intellect.",
+          "humanAuthor": "Passage A",
+          "answer": "Passage A",
+          "hint": "Evaluate the interpersonal tone\u2014does it sound like a friend or an 18th-century narrator?",
+          "tell": "Passage A refers to specific mutual experiences (recursion trees, matcha), while Passage B speaks in grandiose archaic phrases.",
+          "provenance": "Passage A submitted by senior CS peer mentor; Passage B generated by Gemini 1.5 Pro."
+        },
+        {
+          "id": "r2_q4",
+          "type": "text",
+          "brief": "Complain about a broken coffee machine",
+          "passageA": "The third-floor Keurig has officially given up on life. It just hums loudly for ten seconds, spits two tablespoons of lukewarm brown water, and blinks an angry red light at you. Please don't feed it any more pods until someone fixes it.",
+          "passageB": "It is with profound dismay that one observes the persistent mechanical malfunction plaguing our floor's automated coffee apparatus. Its continued inability to dispense caffeinated refreshment creates substantial detriment to our collective productivity and campus morale.",
+          "humanAuthor": "Passage A",
+          "answer": "Passage A",
+          "hint": "Look for humorous real-world observation versus abstract complaints about 'collective productivity'.",
+          "tell": "Passage A captures the exact idiosyncratic failure mode of a Keurig with dry humor.",
+          "provenance": "Passage A written by graduate researcher; Passage B generated by Llama 3."
+        },
+        {
+          "id": "r2_q5",
+          "type": "text",
+          "brief": "Write a tiny story about finding something unexpected",
+          "passageA": "In a forgotten dusty corner of the ancient attic, Eleanor uncovered an ornate music box whose melody whispered long-buried secrets of a forgotten dynasty, awakening memories that time itself had seemingly forsaken.",
+          "passageB": "Zipping open the front pocket of the winter coat I hadn't worn since February, my fingers touched something crinkly: an untouched twenty-dollar bill and a receipt for two blueberry muffins from a diner two states away.",
+          "humanAuthor": "Passage B",
+          "answer": "Passage B",
+          "hint": "Check whether the unexpected find is a fantasy trope or an authentic small human moment.",
+          "tell": "Finding forgotten cash and a muffin receipt in a winter coat is an authentic human touch, whereas the mysterious music box is an omnipresent AI storytelling clich\u00e9.",
+          "provenance": "Passage B submitted by undergraduate writer; Passage A generated by Mistral Large."
+        },
+        {
+          "id": "r2_q6",
+          "type": "text",
+          "brief": "Give advice to a new graduate student",
+          "passageA": "Embarking upon postgraduate scholarship demands unwavering resilience, meticulous intellectual rigor, and an inexhaustible passion for expanding the frontiers of human understanding across your chosen discipline.",
+          "passageB": "Back up your code on three different drives today, find a lab mate who knows which printing station never jams, and remember that everybody else feels like an imposter during their first semester too. You belong here.",
+          "humanAuthor": "Passage B",
+          "answer": "Passage B",
+          "hint": "Look for actionable, compassionate peer advice versus formal generic platitudes.",
+          "tell": "Passage B gives practical tactical advice (printer jams, backup drives) and addresses imposter syndrome warmly.",
+          "provenance": "Passage B written by Ph.D. candidate; Passage A generated by GPT-4."
+        }
+      ]
+    },
+    {
+      "roundNumber": 3,
+      "title": "Sound Judgment",
+      "subtitle": "Synthetic speech has grown remarkably natural. Is this a human recording or a synthetic voice?",
+      "historicalContext": "Synthetic speech became increasingly natural through neural audio generation. In 2016, WaveNet demonstrated an approach that modeled raw audio waveforms directly, transforming speech synthesis from robotic concatenation into human-like cadence.",
+      "timeLimitSeconds": 20,
+      "questions": [
+        {
+          "id": "r3_q1",
+          "type": "audio",
+          "subject": "Club announcement (Speaker 1)",
+          "prompt": "Is this a human recording or a synthetic voice?",
+          "mediaId": "audio_track_01",
+          "options": [
+            "Human recording",
+            "AI-generated voice"
+          ],
+          "answer": "Human recording",
+          "script": "Hi everyone! Quick reminder that our next meetup is Thursday at six in the student center. Bring a friend, and yes, there will be pizza.",
+          "hint": "Listen for natural breath pauses, micro-hesitations, and pitch variation as excitement rises.",
+          "tell": "Notice the audible breath intake before 'Quick reminder' and the natural pitch rise on 'yes, there will be pizza.'",
+          "provenance": "Consenting GWiCS eboard member voice recording in campus classroom.",
+          "origin": "HUMAN"
+        },
+        {
+          "id": "r3_q2",
+          "type": "audio",
+          "subject": "Club announcement (Speaker 2)",
+          "prompt": "Is this a human recording or a synthetic voice?",
+          "mediaId": "audio_track_02",
+          "options": [
+            "Human recording",
+            "AI-generated voice"
+          ],
+          "answer": "AI-generated voice",
+          "script": "Hi everyone! Quick reminder that our next meetup is Thursday at six in the student center. Bring a friend, and yes, there will be pizza.",
+          "hint": "Notice whether every word receives equal phonetic weight and whether breath pauses are missing.",
+          "tell": "Strict, uniform cadence without respiration dynamics; the syllables transition with mathematical smoothness.",
+          "provenance": "Synthesized with ElevenLabs neural voice model.",
+          "origin": "AI"
+        },
+        {
+          "id": "r3_q3",
+          "type": "audio",
+          "subject": "Urgent voicemail",
+          "prompt": "Is this a human recording or a synthetic voice?",
+          "mediaId": "audio_track_03",
+          "options": [
+            "Human recording",
+            "AI-generated voice"
+          ],
+          "answer": "AI-generated voice",
+          "script": "Hey, it's me. I'm kind of stuck right now and my phone's about to die. Can you call me back as soon as you get this? It's important.",
+          "hint": "Listen to the background ambiance\u2014is the acoustic room environment suspiciously silent?",
+          "tell": "A voicemail recorded in an emergency or outdoors would carry ambient room reverberation and breath friction. This track has sterile digital silence between consonants.",
+          "provenance": "Neural audio generation cloned from sample speech.",
+          "origin": "AI"
+        },
+        {
+          "id": "r3_q4",
+          "type": "audio",
+          "subject": "Casual phone voicemail",
+          "prompt": "Is this a human recording or a synthetic voice?",
+          "mediaId": "audio_track_04",
+          "options": [
+            "Human recording",
+            "AI-generated voice"
+          ],
+          "answer": "Human recording",
+          "script": "Hey, it's me. I'm kind of stuck right now and my phone's about to die. Can you call me back as soon as you get this? It's important.",
+          "hint": "Listen for vocal fry, ambient air noise, and subtle vocal hesitation.",
+          "tell": "The acoustic resonance shows real room reverberation, realistic vocal fry at phrase endings, and subtle lipsmacks.",
+          "provenance": "Actual smartphone voicemail recorded in student hall.",
+          "origin": "HUMAN"
+        },
+        {
+          "id": "r3_q5",
+          "type": "audio",
+          "subject": "Spontaneous laughter anecdote",
+          "prompt": "Is this a human recording or a synthetic voice?",
+          "mediaId": "audio_track_05",
+          "options": [
+            "Human recording",
+            "AI-generated voice"
+          ],
+          "answer": "Human recording",
+          "script": "So I walked into the wrong lecture hall and sat through twenty minutes of organic chemistry before I realized.",
+          "hint": "Listen to how laughter interacts with phonetics\u2014does the laughter break the words apart?",
+          "tell": "Organic laughter causes diaphragmatic spasms that fracture syllable articulation; neural audio still struggles with authentic laughter.",
+          "provenance": "Verified live vocal capture of university student.",
+          "origin": "HUMAN"
+        },
+        {
+          "id": "r3_q6",
+          "type": "audio",
+          "subject": "Class schedule memo",
+          "prompt": "Is this a human recording or a synthetic voice?",
+          "mediaId": "audio_track_06",
+          "options": [
+            "Human recording",
+            "AI-generated voice"
+          ],
+          "answer": "AI-generated voice",
+          "script": "The presentation was ready, the slides were perfect, and then the projector decided it needed a day off.",
+          "hint": "Listen to vowel duration and consonant attacks at the end of each clause.",
+          "tell": "Vowels have flat frequency formants and lack the natural subharmonic warmth of a human chest cavity.",
+          "provenance": "Synthesized with OpenAI TTS neural model.",
+          "origin": "AI"
+        }
+      ]
+    },
+    {
+      "roundNumber": 4,
+      "title": "The Human Factor",
+      "subtitle": "Live creative challenge under identical constraints. Two human writers and one AI.",
+      "historicalContext": "You've judged finished content across three rounds. Now watch creativity unfold live under identical constraints: two minutes, three writers, one prompt.",
+      "writingPhaseSeconds": 120,
+      "votingPhaseSeconds": 60,
+      "prompt": "Write an apology from a campus robot caught stealing everyone's fries. Maximum 60 words. Include an excuse, an apology, and a promise to change.",
+      "backupAiResponse": "Beep boop. Deepest apologies to the cafeteria patrons. My optical sensors misclassified golden crispy potato batons as critical system thermal conductors. Consuming them was an unintended recursive error. I vow to undergo intensive caloric recalibration and henceforth consume only electricity."
+    }
+  ],
+  "reserves": [
+    {
+      "id": "reserve_01",
+      "round": 1,
+      "type": "image",
+      "subject": "Pet cat in sleeping pose",
+      "prompt": "Was this image photographed or generated using AI?",
+      "mediaId": "img_cat_res01",
+      "options": [
+        "Photographed",
+        "AI-generated"
+      ],
+      "answer": "AI-generated",
+      "hint": "Examine the paw pads and how the fur texture blends into the sofa fabric.",
+      "tell": "The paws have an extra digit, and the fur dissolves smoothly into the couch cushion weave.",
+      "provenance": "Midjourney v6 prompt",
+      "origin": "AI"
+    },
+    {
+      "id": "reserve_02",
+      "round": 2,
+      "type": "text",
+      "brief": "Reflection on living deliberately",
+      "passageA": "I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach, and not, when I came to die, discover that I had not lived.",
+      "passageB": "I retreated to the quiet of the forest because I longed to live with intention, to strip life down to what truly matters and uncover its deepest wisdom, so that at my journey's end I would not feel I had squandered my days.",
+      "humanAuthor": "Passage A",
+      "answer": "Passage A",
+      "hint": "Look for historical rhetorical cadence versus modern motivational cliches.",
+      "tell": "Passage A is Thoreau's original text from Walden (1854). Passage B modernizes it with self-help phrasing like 'live with intention'.",
+      "provenance": "Passage A: Henry David Thoreau (1854); Passage B: GPT-4 paraphrase."
+    }
+  ]
+};
+
 const ClientScoringEngine = {
   ledger: [],
   submissions: new Map(),
@@ -28,7 +393,7 @@ const ClientScoringEngine = {
   },
 
   async purchaseHint(sessionId, playerId, questionId, actionId) {
-    const key = `${sessionId}:${playerId}:${questionId}`;
+    const key = sessionId + ':' + playerId + ':' + questionId;
     if (this.hints.has(key)) {
       const s = this.getPlayerScore(sessionId, playerId);
       return { success: true, alreadyPurchased: true, balance: s.balance };
@@ -39,7 +404,7 @@ const ClientScoringEngine = {
 
     const current = this.getPlayerScore(sessionId, playerId);
     if (current.balance < 25) {
-      return { success: false, reason: 'Insufficient XP.' };
+      return { success: false, reason: 'Insufficient XP balance (25 XP required).' };
     }
     const newBalance = current.balance - 25;
     this.hints.set(key, { sessionId, playerId, questionId, cost: 25, refunded: false, actionId });
@@ -56,9 +421,9 @@ const ClientScoringEngine = {
   },
 
   async submitAnswer(sessionId, playerId, questionId, chosenOption, isCorrect, actionId) {
-    const key = `${sessionId}:${playerId}:${questionId}`;
+    const key = sessionId + ':' + playerId + ':' + questionId;
     if (this.submissions.has(key)) {
-      return { success: false, reason: 'Answer already recorded.' };
+      return { success: false, reason: 'One locked submission per question. Answer already recorded.' };
     }
     this.submissions.set(key, { sessionId, playerId, questionId, chosenOption, isCorrect, actionId });
     return { success: true, chosenOption };
@@ -67,13 +432,14 @@ const ClientScoringEngine = {
   async processReveal(sessionId, questionId) {
     for (const sub of this.submissions.values()) {
       if (sub.sessionId === sessionId && sub.questionId === questionId && sub.isCorrect) {
-        const alreadyAwarded = this.ledger.some(l => l.sessionId === sessionId && l.playerId === sub.playerId && l.reason === 'CORRECT_ANSWER');
+        const alreadyAwarded = this.ledger.some(l => l.sessionId === sessionId && l.playerId === sub.playerId && l.questionId === questionId && l.reason === 'CORRECT_ANSWER');
         if (!alreadyAwarded) {
           const s = this.getPlayerScore(sessionId, sub.playerId);
           const newBal = s.balance + 100;
           this.ledger.push({
             sessionId,
             playerId: sub.playerId,
+            questionId,
             deltaXp: 100,
             balanceAfter: newBal,
             reason: 'CORRECT_ANSWER',
@@ -85,13 +451,13 @@ const ClientScoringEngine = {
   },
 
   async voidQuestion(sessionId, questionId) {
-    // Reverse points
     for (const sub of this.submissions.values()) {
       if (sub.sessionId === sessionId && sub.questionId === questionId && sub.isCorrect) {
         const s = this.getPlayerScore(sessionId, sub.playerId);
         this.ledger.push({
           sessionId,
           playerId: sub.playerId,
+          questionId,
           deltaXp: -100,
           balanceAfter: s.balance - 100,
           reason: 'VOID_REVERSAL',
@@ -99,8 +465,6 @@ const ClientScoringEngine = {
         });
       }
     }
-    // Refund hints
-    const key = `${sessionId}:${questionId}`;
     for (const hint of this.hints.values()) {
       if (hint.sessionId === sessionId && hint.questionId === questionId && !hint.refunded) {
         hint.refunded = true;
@@ -108,6 +472,7 @@ const ClientScoringEngine = {
         this.ledger.push({
           sessionId,
           playerId: hint.playerId,
+          questionId,
           deltaXp: 25,
           balanceAfter: s.balance + 25,
           reason: 'VOID_HINT_REFUND',
@@ -119,4 +484,340 @@ const ClientScoringEngine = {
   }
 };
 
+class ClientGameManager {
+  constructor(bus) {
+    this.bus = bus;
+    this.pack = CLIENT_COMPETITION_PACK;
+    this.session = null;
+    this.players = new Map();
+    this.initSession();
+  }
+
+  initSession(pin = '123456') {
+    const structuredRounds = JSON.parse(JSON.stringify(this.pack.rounds));
+    this.session = {
+      id: 'session_' + pin,
+      pin: pin,
+      status: 'lobby',
+      currentRound: 0,
+      currentQuestionIndex: 0,
+      deadlineMs: 0,
+      isPaused: false,
+      pausedRemainingMs: 0,
+      audioReplayed: false,
+      revision: 1,
+      structuredRounds,
+      practiceQuestion: this.pack.practiceQuestion
+    };
+    if (this.bus) {
+      this.bus.setupHostP2P(pin, this);
+    }
+  }
+
+  getActiveQuestion() {
+    if (!this.session) return null;
+    const { status, currentRound, currentQuestionIndex, structuredRounds, practiceQuestion } = this.session;
+    if (status === 'practice_active' || status === 'practice_reveal') {
+      return practiceQuestion;
+    }
+    if (currentRound >= 1 && currentRound <= 3) {
+      return structuredRounds[currentRound - 1]?.questions[currentQuestionIndex] || null;
+    }
+    if (currentRound === 4) {
+      return structuredRounds[3];
+    }
+    return null;
+  }
+
+  async joinPlayer(pin, displayName, existingToken) {
+    if (this.session.pin !== pin) {
+      throw new Error('Invalid Game PIN (' + pin + '). Active room PIN is ' + this.session.pin);
+    }
+    if (existingToken) {
+      for (const p of this.players.values()) {
+        if (p.token === existingToken) {
+          const score = ClientScoringEngine.getPlayerScore(this.session.id, p.id);
+          return { player: p, token: p.token, balance: score.balance, reconnected: true };
+        }
+      }
+    }
+    const playerId = 'p_' + Math.random().toString(36).slice(2, 9);
+    const token = 'tok_' + Math.random().toString(36).slice(2, 12);
+    const p = { id: playerId, display_name: displayName || 'Player', token };
+    this.players.set(playerId, p);
+    await ClientScoringEngine.initializePlayer(this.session.id, playerId);
+    this.broadcastState();
+    return { player: p, token, balance: 100, reconnected: false };
+  }
+
+  advanceToIntro() {
+    this.session.status = 'intro';
+    this.session.currentRound = 0;
+    this.session.revision++;
+    this.broadcastState();
+  }
+
+  launchPracticeQuestion() {
+    this.session.status = 'practice_active';
+    this.session.currentRound = 0;
+    this.session.deadlineMs = Date.now() + 30000;
+    this.session.revision++;
+    this.broadcastState();
+  }
+
+  revealPracticeQuestion() {
+    this.session.status = 'practice_reveal';
+    this.session.revision++;
+    this.broadcastState();
+  }
+
+  startRoundIntro(roundNum) {
+    this.session.status = 'round_intro';
+    this.session.currentRound = roundNum;
+    this.session.currentQuestionIndex = 0;
+    this.session.revision++;
+    this.broadcastState();
+  }
+
+  startPreparationCountdown() {
+    this.session.status = 'countdown';
+    this.session.deadlineMs = Date.now() + 3000;
+    this.session.revision++;
+    this.broadcastState();
+    setTimeout(() => this.launchCurrentQuestion(), 3000);
+  }
+
+  launchCurrentQuestion() {
+    const q = this.getActiveQuestion();
+    if (!q) return;
+    this.session.isPaused = false;
+    this.session.audioReplayed = false;
+
+    if (this.session.currentRound === 3 && q.type === 'audio') {
+      this.session.status = 'audio_playback';
+      this.session.deadlineMs = 0;
+    } else {
+      const sec = this.session.structuredRounds[this.session.currentRound - 1]?.timeLimitSeconds || 30;
+      this.session.status = 'question_active';
+      this.session.deadlineMs = Date.now() + sec * 1000;
+    }
+    this.session.revision++;
+    this.broadcastState();
+  }
+
+  openAudioVotingPeriod() {
+    this.session.status = 'question_active';
+    this.session.deadlineMs = Date.now() + 20000;
+    this.session.revision++;
+    this.broadcastState();
+  }
+
+  pauseTimer() {
+    if (!this.session || this.session.isPaused || !this.session.deadlineMs) return;
+    this.session.isPaused = true;
+    this.session.pausedRemainingMs = Math.max(0, this.session.deadlineMs - Date.now());
+    this.session.revision++;
+    this.broadcastState();
+  }
+
+  resumeTimer() {
+    if (!this.session || !this.session.isPaused) return;
+    this.session.isPaused = false;
+    this.session.deadlineMs = Date.now() + (this.session.pausedRemainingMs || 5000);
+    this.session.revision++;
+    this.broadcastState();
+  }
+
+  lockSubmissions() {
+    this.session.status = 'locked';
+    this.session.revision++;
+    this.broadcastState();
+  }
+
+  async revealAnswer() {
+    const q = this.getActiveQuestion();
+    this.session.status = 'reveal';
+    this.session.revision++;
+    if (q && !q.isPractice) {
+      await ClientScoringEngine.processReveal(this.session.id, q.id);
+    }
+    this.broadcastState();
+  }
+
+  async nextQuestion() {
+    const { currentRound, currentQuestionIndex, structuredRounds } = this.session;
+    if (currentRound >= 1 && currentRound <= 3) {
+      const round = structuredRounds[currentRound - 1];
+      if (currentQuestionIndex + 1 < round.questions.length) {
+        this.session.currentQuestionIndex++;
+        this.startPreparationCountdown();
+      } else {
+        this.session.status = 'round_standings';
+        this.session.revision++;
+        this.broadcastState();
+      }
+    } else if (currentRound === 4) {
+      this.session.status = 'finished';
+      this.session.revision++;
+      this.broadcastState();
+    }
+  }
+
+  async voidQuestion(reason) {
+    const q = this.getActiveQuestion();
+    if (q) {
+      await ClientScoringEngine.voidQuestion(this.session.id, q.id);
+      this.broadcastState();
+    }
+  }
+
+  getStandings() {
+    const standings = [];
+    for (const p of this.players.values()) {
+      const score = ClientScoringEngine.getPlayerScore(this.session.id, p.id);
+      standings.push({ playerId: p.id, displayName: p.display_name, balance: score.balance });
+    }
+    standings.sort((a, b) => b.balance - a.balance);
+    let rank = 1;
+    for (let i = 0; i < standings.length; i++) {
+      if (i > 0 && standings[i].balance < standings[i - 1].balance) rank = i + 1;
+      standings[i].rank = rank;
+    }
+    return standings;
+  }
+
+  getAudienceSafeState() {
+    const { status, pin, currentRound, currentQuestionIndex, deadlineMs, isPaused, pausedRemainingMs, revision } = this.session;
+    const q = this.getActiveQuestion();
+    let safeQ = null;
+    if (q) {
+      safeQ = {
+        id: q.id || 'q_active',
+        title: q.title || (q.subject ? 'Subject: ' + q.subject : 'Question ' + (currentQuestionIndex + 1)),
+        type: q.type,
+        prompt: q.prompt,
+        options: q.options || ['Photographed', 'AI-generated'],
+        passageA: q.passageA || null,
+        passageB: q.passageB || null,
+        mediaId: q.mediaId || null,
+        isPractice: Boolean(q.isPractice)
+      };
+      if (status === 'reveal' || status === 'practice_reveal') {
+        safeQ.answer = q.answer;
+        safeQ.tell = q.tell;
+        safeQ.provenance = q.provenance;
+      }
+    }
+
+    let distribution = null;
+    if ((status === 'locked' || status === 'reveal' || status === 'practice_reveal') && q) {
+      distribution = {};
+      const qId = q.id;
+      for (const sub of ClientScoringEngine.submissions.values()) {
+        if (sub.sessionId === this.session.id && sub.questionId === qId) {
+          distribution[sub.chosenOption] = (distribution[sub.chosenOption] || 0) + 1;
+        }
+      }
+    }
+
+    return {
+      status,
+      pin,
+      currentRound,
+      currentQuestionIndex,
+      deadlineMs,
+      serverTime: Date.now(),
+      isPaused,
+      pausedRemainingMs,
+      revision,
+      playerCount: this.players.size,
+      question: safeQ,
+      distribution,
+      standings: this.getStandings()
+    };
+  }
+
+  getPlayerState(playerId) {
+    const safe = this.getAudienceSafeState();
+    const q = this.getActiveQuestion();
+    const score = ClientScoringEngine.getPlayerScore(this.session.id, playerId);
+    const standings = this.getStandings();
+    const myStanding = standings.find(s => s.playerId === playerId) || { rank: standings.length || 1, balance: score.balance };
+
+    let hasSubmitted = false;
+    let submittedOption = null;
+    let hasHint = false;
+    let hintText = null;
+
+    if (q) {
+      const subKey = this.session.id + ':' + playerId + ':' + q.id;
+      const sub = ClientScoringEngine.submissions.get(subKey);
+      if (sub) {
+        hasSubmitted = true;
+        submittedOption = sub.chosenOption;
+      }
+      const hintKey = this.session.id + ':' + playerId + ':' + q.id;
+      if (ClientScoringEngine.hints.has(hintKey)) {
+        hasHint = true;
+        hintText = q.hint;
+      }
+    }
+
+    let result = null;
+    if ((safe.status === 'reveal' || safe.status === 'practice_reveal') && q) {
+      const isCorrect = (submittedOption === q.answer);
+      result = {
+        isCorrect,
+        submittedOption,
+        correctAnswer: q.answer,
+        deltaXp: isCorrect ? 100 : 0,
+        balance: score.balance,
+        rank: myStanding.rank,
+        totalPlayers: standings.length
+      };
+    }
+
+    return {
+      ...safe,
+      player: {
+        id: playerId,
+        balance: score.balance,
+        rank: myStanding.rank,
+        totalPlayers: standings.length,
+        hasSubmitted,
+        submittedOption,
+        hasHint,
+        hintText,
+        result
+      }
+    };
+  }
+
+  getHostState() {
+    const safe = this.getAudienceSafeState();
+    const q = this.getActiveQuestion();
+    return {
+      ...safe,
+      isHost: true,
+      activeQuestionAnswer: q ? q.answer : null,
+      activeQuestionTell: q ? q.tell : null,
+      activeQuestionProvenance: q ? q.provenance : null,
+      players: Array.from(this.players.values())
+    };
+  }
+
+  broadcastState() {
+    const safeState = this.getAudienceSafeState();
+    if (this.bus) {
+      this.bus.broadcast('state_update', safeState);
+      this.bus.broadcast('host_state_update', this.getHostState());
+      for (const playerId of this.players.keys()) {
+        const playerState = this.getPlayerState(playerId);
+        this.bus.broadcast('player_state_update', playerState);
+      }
+    }
+  }
+}
+
 window.ClientScoringEngine = ClientScoringEngine;
+window.ClientGameManager = ClientGameManager;

@@ -1,10 +1,16 @@
 // public/js/projector.js
 
 document.addEventListener('DOMContentLoaded', () => {
-  const socket = io({ reconnection: true });
+  const bus = new UniversalNetworkBus();
+  bus.init('projector');
 
   const urlParams = new URLSearchParams(window.location.search);
   const token = urlParams.get('token') || 'proj_default';
+  const pin = urlParams.get('pin') || '123456';
+
+  if (bus.mode === 'p2p') {
+    bus.setupClientP2P(pin);
+  }
 
   // DOM Elements
   const stageLobby = document.getElementById('stageLobby');
@@ -54,6 +60,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let timerInterval = null;
   let clockOffset = 0;
 
+  stagePinDisplay.textContent = pin;
+
   // Autoplay unlock
   enableAudioBtn.addEventListener('click', () => {
     roomAudioPlayer.play().catch(() => {});
@@ -64,26 +72,26 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   roomAudioPlayer.addEventListener('ended', () => {
-    socket.emit('projector_audio_finished');
+    bus.emit('projector_audio_finished');
   });
 
-  // Connect to server
-  socket.emit('projector_join', { token }, (res) => {
+  // Connect to room
+  bus.emit('projector_join', { token, pin }, (res) => {
     if (res && res.success) {
       handleStateUpdate(res.state);
     }
   });
 
-  socket.on('state_update', (state) => {
+  bus.on('state_update', (state) => {
     handleStateUpdate(state);
   });
 
-  socket.on('connect', () => {
-    stageConnectionStatus.textContent = 'Connected to live session';
+  bus.on('connect', () => {
+    stageConnectionStatus.textContent = 'Connected to room ' + pin;
     stageConnectionStatus.style.color = 'var(--accent-green)';
   });
 
-  socket.on('disconnect', () => {
+  bus.on('disconnect', () => {
     stageConnectionStatus.textContent = 'Reconnecting...';
     stageConnectionStatus.style.color = 'var(--accent-red)';
   });
@@ -100,7 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!state) return;
     if (state.serverTime) clockOffset = state.serverTime - Date.now();
 
-    stagePinDisplay.textContent = state.pin || '------';
+    stagePinDisplay.textContent = state.pin || pin;
     stagePlayerCount.textContent = state.playerCount || 0;
 
     const status = state.status;
@@ -168,7 +176,7 @@ document.addEventListener('DOMContentLoaded', () => {
       stagePassages.style.display = 'none';
       stageAudioBox.style.display = 'none';
       stageShowdownGrid.style.display = 'none';
-      stageImage.src = `/api/media/${q.mediaId}`;
+      stageImage.src = `./media/${q.mediaId}.png`;
     } else if (q.type === 'text') {
       stageImageContainer.style.display = 'none';
       stagePassages.style.display = 'grid';
@@ -183,7 +191,7 @@ document.addEventListener('DOMContentLoaded', () => {
       stageShowdownGrid.style.display = 'none';
 
       if (status === 'audio_playback' && q.mediaId) {
-        roomAudioPlayer.src = `/api/media/${q.mediaId}`;
+        roomAudioPlayer.src = `./media/${q.mediaId}.mp3`;
         roomAudioPlayer.play().catch(e => console.warn('Autoplay prevented:', e));
       }
     } else if (status === 'showdown_voting' || status === 'showdown_reveal') {
@@ -211,7 +219,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Answer Distribution (ONLY shown in locked or reveal!)
+    // Answer Distribution
     if (status === 'locked' || status === 'reveal' || status === 'practice_reveal' || status === 'showdown_reveal') {
       renderDistribution(state.distribution || {}, q.options || ['Photographed', 'AI-generated']);
       stageDistributionBox.style.display = 'block';
