@@ -218,11 +218,25 @@ class UniversalNetworkBus {
 
       if (event === 'next_practice') {
         engine.nextPracticeQuestion();
+        const pId = this.playerId || payload?.playerId || 'p_local';
+        const playerState = engine.getPlayerState(pId);
+        if (typeof callback === 'function') {
+          callback({ success: true, state: playerState });
+        }
+        this.trigger('player_state_update', playerState);
+        this.broadcast('state_update', engine.getAudienceSafeState());
         return;
       }
 
       if (event === 'exit_practice') {
         engine.exitPractice();
+        const pId = this.playerId || payload?.playerId || 'p_local';
+        const playerState = engine.getPlayerState(pId);
+        if (typeof callback === 'function') {
+          callback({ success: true, state: playerState });
+        }
+        this.trigger('player_state_update', playerState);
+        this.broadcast('state_update', engine.getAudienceSafeState());
         return;
       }
 

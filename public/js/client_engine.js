@@ -43,7 +43,7 @@ const CLIENT_COMPETITION_PACK = {
           ],
           "answer": "AI-generated",
           "hint": "Compare the direction of the light with the shadows and reflections, and inspect text on posters.",
-          "tell": "The text on the signs is garbled nonsense, and the shadows fall in conflicting directions.",
+          "tell": "AI-generated: The directional signs contain pseudo-words ('NROGTN', 'SCLUEIA'), the bulletin board posters feature garbled text ('LOREM EPSUV', 'PELMA FESTVL'), and shadows fall in conflicting directions.",
           "provenance": "Midjourney v6.1 generation (prompt: 'photorealistic smartphone photo of a busy university campus walkway, daytime')",
           "origin": "AI"
         },
@@ -58,9 +58,9 @@ const CLIENT_COMPETITION_PACK = {
             "AI-generated"
           ],
           "answer": "Photographed",
-          "hint": "Check finger counts, cuticle lines, and surface imperfections on the ceramic mug.",
-          "tell": "Five anatomically accurate fingers per hand, natural wrinkles, authentic skin translucency, and a real chip in the ceramic.",
-          "provenance": "Attributed authentic photograph from GWiCS archive (CC-BY).",
+          "hint": "Check finger counts, cuticle lines, and skin creases wrapping around the ceramic mugs.",
+          "tell": "Photographed: Five anatomically accurate fingers per hand, natural wrinkles and creases on the knuckles, genuine skin translucency and cuticles wrapping around real ceramic coffee mugs.",
+          "provenance": "Verified authentic photograph: 'Person Holding Mug on Table' (Wikimedia Commons CC0).",
           "origin": "HUMAN"
         },
         {
@@ -75,8 +75,8 @@ const CLIENT_COMPETITION_PACK = {
           ],
           "answer": "AI-generated",
           "hint": "Look closely at the architectural logic of repeating windows and river water reflections.",
-          "tell": "The water reflections do not align with individual spire heights, and several hybrid skyscrapers do not exist.",
-          "provenance": "DALL-E 3 synthesis ('photorealistic smartphone photo of Newark NJ skyline at sunset from across the river')",
+          "tell": "AI-generated: The river water reflections do not align with individual spire heights, window grids blur unnaturally, and hybrid skyscrapers do not exist in real Newark.",
+          "provenance": "DALL-E 3 synthesis ('photorealistic smartphone photo of Newark NJ skyline at sunset from across the Passaic river')",
           "origin": "AI"
         },
         {
@@ -90,9 +90,9 @@ const CLIENT_COMPETITION_PACK = {
             "AI-generated"
           ],
           "answer": "Photographed",
-          "hint": "Trace cable paths from wall chargers to laptops and look at handwritten margins.",
-          "tell": "Every USB cable traces accurately to a physical port, and handwritten margin notes contain legible course notes.",
-          "provenance": "Verified candid photo from an NJIT student study session.",
+          "hint": "Inspect the open textbook formulas, readable laptop textbook title, and handwritten margin notes.",
+          "tell": "Photographed: Genuine engineering study session—the laptop screen shows a real textbook title ('Principles of Electric Machines'), open pages feature authentic mathematical formulas and circuit diagrams, and notes contain real handwriting.",
+          "provenance": "Verified authentic photograph: 'A Student’s Reading Table in a home' (Wikimedia Commons CC-BY-SA 4.0).",
           "origin": "HUMAN"
         },
         {
@@ -106,8 +106,8 @@ const CLIENT_COMPETITION_PACK = {
             "AI-generated"
           ],
           "answer": "AI-generated",
-          "hint": "Inspect earring asymmetry, hairline contact with background, and iris patterns.",
-          "tell": "Slight plastic sheen across cheekbones, mismatched hoop earring geometry, and background bokeh melting into shoulder fabric.",
+          "hint": "Inspect earring asymmetry, hairline contact with background, and skin sheen.",
+          "tell": "AI-generated: Mismatched earring geometry (silver hoop on right ear vs dangling drop earring on left ear), slight plastic sheen across cheekbones, and background bokeh melting into shoulder fabric.",
           "provenance": "Stable Diffusion XL generation ('photorealistic portrait of smiling graduate student on campus')",
           "origin": "AI"
         },
@@ -123,8 +123,8 @@ const CLIENT_COMPETITION_PACK = {
           ],
           "answer": "Photographed",
           "hint": "Do not assume that an unusual angle or strange lens perspective automatically means AI.",
-          "tell": "Reality can look weirder than AI. The distorted glass geometry is an actual architectural curved curtain wall.",
-          "provenance": "Verified photograph of campus courtyard taken by an architecture department student.",
+          "tell": "Photographed: Reality can look weirder than AI. The distorted geometric reflection is an actual architectural faceted glass curtain wall on the Freiburg University Library reflecting surrounding historic buildings.",
+          "provenance": "Verified authentic photograph: Universitätsbibliothek Freiburg faceted glass facade (Wikimedia Commons CC-BY-SA 4.0).",
           "origin": "HUMAN"
         }
       ]
@@ -346,8 +346,8 @@ const CLIENT_COMPETITION_PACK = {
       ],
       "answer": "AI-generated",
       "hint": "Examine the paw pads and how the fur texture blends into the sofa fabric.",
-      "tell": "The paws have an extra digit, and the fur dissolves smoothly into the couch cushion weave.",
-      "provenance": "Midjourney v6 prompt",
+      "tell": "AI-generated: The cat's front paw has an extra toe pad (polydactyl AI artifact), and fur strands dissolve smoothly into the couch cushion weave.",
+      "provenance": "Midjourney v6 generation (prompt: 'candid smartphone photo of orange tabby cat sleeping on couch').",
       "origin": "AI"
     },
     {
@@ -376,9 +376,9 @@ const PRACTICE_SUITE = [
     mediaId: "practice_01",
     options: ["Photographed", "AI-generated"],
     answer: "Photographed",
-    hint: "Examine natural skin translucency, knuckles, and the ceramic mug edge.",
-    tell: "Photographed: Five anatomically correct fingers, realistic cuticle reflections, and an authentic chipped ceramic rim.",
-    provenance: "Authentic student desk photograph (GWiCS archive).",
+    hint: "Inspect the mechanical pencil grip, knitted sleeve threads, and hand-drawn wireframes.",
+    tell: "Photographed: Authentic student sketching wireframes with a mechanical pencil. Genuine skin creases on the knuckles, real knitted wool fibers and fuzz on the sleeve cuff, and real pencil graphite pressure on paper.",
+    provenance: "Verified photograph of a student study session (GWiCS archive / Unsplash CC0).",
     isPractice: true
   },
   {
@@ -391,7 +391,7 @@ const PRACTICE_SUITE = [
     options: ["Photographed", "AI-generated"],
     answer: "AI-generated",
     hint: "Look closely at the background posters and directional shadows.",
-    tell: "AI-generated: The text in the background posters dissolves into illegible pseudo-lettering, and shadows conflict.",
+    tell: "AI-generated: The text in the background posters dissolves into illegible pseudo-lettering ('SPRNG FRST', 'CLAVB NIGHT', 'CLPING EXPD GIBBERISM'), and shadows conflict.",
     provenance: "Synthesized via FLUX.1 neural model.",
     isPractice: true
   },
@@ -518,10 +518,23 @@ const ClientScoringEngine = {
 
   async submitAnswer(sessionId, playerId, questionId, chosenOption, isCorrect, actionId) {
     const key = sessionId + ':' + playerId + ':' + questionId;
-    if (this.submissions.has(key)) {
+    const isPracticeQ = questionId.startsWith('practice_');
+    if (!isPracticeQ && this.submissions.has(key)) {
       return { success: false, reason: 'One locked submission per question. Answer already recorded.' };
     }
     this.submissions.set(key, { sessionId, playerId, questionId, chosenOption, isCorrect, actionId });
+
+    // In practice mode, do not affect competition XP ledger (practice is unscored)
+    if (isPracticeQ) {
+      const currentScore = this.getPlayerScore(sessionId, playerId);
+      return {
+        success: true,
+        chosenOption,
+        isCorrect,
+        deltaXp: isCorrect ? 100 : 0,
+        balance: currentScore.balance
+      };
+    }
 
     // Credit points immediately once player chooses an answer
     const currentScore = this.getPlayerScore(sessionId, playerId);
@@ -682,6 +695,16 @@ class ClientGameManager {
 
   launchPracticeQuestion(idx = 0) {
     this.practiceIndex = Math.min(Math.max(0, idx), this.practiceSuite.length - 1);
+    const q = this.practiceSuite[this.practiceIndex];
+    if (q) {
+      // Clear prior practice submissions/hints so practice is never locked out
+      for (const pId of this.players.keys()) {
+        ClientScoringEngine.submissions.delete(this.session.id + ':' + pId + ':' + q.id);
+        ClientScoringEngine.hints.delete(this.session.id + ':' + pId + ':' + q.id);
+      }
+      ClientScoringEngine.submissions.delete(this.session.id + ':p_local:' + q.id);
+      ClientScoringEngine.hints.delete(this.session.id + ':p_local:' + q.id);
+    }
     this.session.status = 'practice_active';
     this.session.currentRound = 0;
     this.session.deadlineMs = Date.now() + 30000;
@@ -965,9 +988,25 @@ class ClientGameManager {
     if (this.bus) {
       this.bus.broadcast('state_update', safeState);
       this.bus.broadcast('host_state_update', this.getHostState());
-      for (const playerId of this.players.keys()) {
-        const playerState = this.getPlayerState(playerId);
-        this.bus.broadcast('player_state_update', playerState);
+      
+      // Update local bus player state
+      if (this.bus.playerId) {
+        const localState = this.getPlayerState(this.bus.playerId);
+        this.bus.trigger('player_state_update', localState);
+      } else {
+        for (const playerId of this.players.keys()) {
+          const playerState = this.getPlayerState(playerId);
+          this.bus.trigger('player_state_update', playerState);
+        }
+      }
+
+      // Send to connected remote players if any
+      if (this.bus.playerConnections) {
+        for (const [pId, conn] of this.bus.playerConnections.entries()) {
+          if (conn && conn.open) {
+            conn.send({ event: 'player_state_update', data: this.getPlayerState(pId) });
+          }
+        }
       }
     }
   }

@@ -247,16 +247,28 @@ class PlayerClient {
   nextPractice() {
     if (this.socket.authoritativeEngine) {
       this.socket.authoritativeEngine.nextPracticeQuestion();
+      if (this.playerId) {
+        const state = this.socket.authoritativeEngine.getPlayerState(this.playerId);
+        this.handleStateUpdate(state);
+      }
     } else {
-      this.socket.emit('next_practice', {});
+      this.socket.emit('next_practice', {}, (res) => {
+        if (res && res.state) this.handleStateUpdate(res.state);
+      });
     }
   }
 
   exitPractice() {
     if (this.socket.authoritativeEngine) {
       this.socket.authoritativeEngine.exitPractice();
+      if (this.playerId) {
+        const state = this.socket.authoritativeEngine.getPlayerState(this.playerId);
+        this.handleStateUpdate(state);
+      }
     } else {
-      this.socket.emit('exit_practice', {});
+      this.socket.emit('exit_practice', {}, (res) => {
+        if (res && res.state) this.handleStateUpdate(res.state);
+      });
     }
     if (this.playerId) {
       this.showScreen(this.waitingScreen);
