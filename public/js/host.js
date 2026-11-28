@@ -136,7 +136,6 @@ class HostClient {
     const isStatic = window.location.hostname.endsWith('github.io') || window.location.protocol === 'file:';
 
     if (isStatic) {
-      // Client-side authentication on GitHub Pages
       if (password === 'gwics2026' || password === 'admin') {
         this.unlockClientConsole();
         return;
@@ -156,7 +155,6 @@ class HostClient {
 
       const contentType = resp.headers.get('content-type') || '';
       if (!contentType.includes('application/json')) {
-        // Fallback for static hosting if fetch reaches 404 HTML
         if (password === 'gwics2026' || password === 'admin') {
           this.unlockClientConsole();
           return;
@@ -173,7 +171,6 @@ class HostClient {
       sessionStorage.setItem('bot_or_not_host_token', this.hostToken);
       this.authenticateWithToken();
     } catch (err) {
-      // Fallback check
       if (password === 'gwics2026' || password === 'admin') {
         this.unlockClientConsole();
       } else {
@@ -188,7 +185,6 @@ class HostClient {
     this.hostAuthGate.style.display = 'none';
     this.hostControlsPanel.style.display = 'block';
 
-    // Initialize in-browser game engine
     const pin = '123456';
     if (!window.activeClientGameManager) {
       window.activeClientGameManager = new ClientGameManager(this.socket);
@@ -244,13 +240,15 @@ class HostClient {
       }
     } catch {}
 
-    // Fallback direct open
     window.open(`./projector.html?pin=${pin}`, 'BotOrNotProjector', 'width=1280,height=720,menubar=no,toolbar=no');
   }
 
   sendAction(action, params = {}) {
+    if (!this.localEngine && typeof ClientGameManager !== 'undefined') {
+      this.localEngine = this.socket.ensureEngine();
+    }
+
     if (this.localEngine) {
-      // Execute in-browser engine
       switch (action) {
         case 'advance_intro':
           this.localEngine.advanceToIntro();

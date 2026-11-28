@@ -31,6 +31,7 @@ class PlayerClient {
     this.welcomePlayerName = document.getElementById('welcomePlayerName');
     this.waitingXpBalance = document.getElementById('waitingXpBalance');
     this.waitingRoomPin = document.getElementById('waitingRoomPin');
+    this.waitingPracticeBtn = document.getElementById('waitingPracticeBtn');
     this.playerXpBadge = document.getElementById('playerXpBadge');
     this.headerXpCount = document.getElementById('headerXpCount');
 
@@ -78,11 +79,20 @@ class PlayerClient {
     });
 
     this.startPracticeBtn.addEventListener('click', () => {
-      // Join practice question
-      const pin = this.pinInput.value.trim() || '000000';
-      const name = this.nameInput.value.trim() || 'Practice Player';
+      const pin = this.pinInput.value.trim() || '123456';
+      const name = this.nameInput.value.trim() || 'Player';
       this.joinGame(pin, name, true);
     });
+
+    if (this.waitingPracticeBtn) {
+      this.waitingPracticeBtn.addEventListener('click', () => {
+        if (this.socket.authoritativeEngine) {
+          this.socket.authoritativeEngine.launchPracticeQuestion();
+        } else {
+          this.socket.emit('player_join', { pin: this.roomPin || '123456', displayName: this.displayName, isPracticeOnly: true });
+        }
+      });
+    }
 
     this.buyHintBtn.addEventListener('click', () => {
       this.showHintConfirmation();

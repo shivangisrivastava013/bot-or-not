@@ -12,13 +12,14 @@ class UniversalNetworkBus {
     this.hostConn = null; // DataConnection (Player/Projector only)
     this.bc = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('bot_or_not_channel') : null;
     this.role = 'player';
-    this.pin = null;
+    this.pin = '123456';
     this.playerId = null;
     this.connected = false;
+    this.authoritativeEngine = null;
 
     if (this.bc) {
-      this.bc.onmessage = (event) => {
-        this.handleIncomingMessage(event.data);
+      this.bc.onmessage = async (event) => {
+        await this.handleIncomingMessage(event.data);
       };
     }
   }
@@ -33,8 +34,8 @@ class UniversalNetworkBus {
       try {
         this.socket = io({
           reconnection: true,
-          reconnectionAttempts: 3,
-          timeout: 2500
+          reconnectionAttempts: 2,
+          timeout: 2000
         });
 
         this.socket.on('connect', () => {
@@ -49,13 +50,11 @@ class UniversalNetworkBus {
         });
 
         this.socket.on('connect_error', () => {
-          // If socket.io connection fails (e.g. static site), fallback to P2P
           if (this.mode !== 'p2p') {
             this.initP2P();
           }
         });
 
-        // Forward socket events
         const events = ['player_state_update', 'host_state_update', 'state_update'];
         events.forEach(evt => {
           this.socket.on(evt, (data) => this.trigger(evt, data));
@@ -67,23 +66,29 @@ class UniversalNetworkBus {
       }
     }
 
-    // Default to P2P WebRTC / BroadcastChannel for GitHub Pages
+    // Static hosting mode (GitHub Pages)
     this.initP2P();
   }
 
   initP2P() {
     this.mode = 'p2p';
-    console.log('[NETWORK] Operating in static/P2P mode (WebRTC + BroadcastChannel) for GitHub Pages.');
-
-    if (typeof Peer === 'undefined') {
-      console.warn('[NETWORK] PeerJS not loaded yet, using BroadcastChannel.');
-      this.connected = true;
-      setTimeout(() => this.trigger('connect'), 100);
-      return;
-    }
-
     this.connected = true;
-    setTimeout(() => this.trigger('connect'), 100);
+
+    // Ensure game engine exists locally
+    this.ensureEngine();
+
+    setTimeout(() => this.trigger('connect'), 50);
+  }
+
+  ensureEngine() {
+    if (!this.authoritativeEngine && typeof ClientGameManager !== 'undefined') {
+      if (!window.activeClientGameManager) {
+        window.activeClientGameManager = new ClientGameManager(this);
+        window.activeClientGameManager.initSession('123456');
+      }
+      this.authoritativeEngine = window.activeClientGameManager;
+    }
+    return this.authoritativeEngine;
   }
 
   setupHostP2P(pin, authoritativeEngine) {
@@ -93,7 +98,7 @@ class UniversalNetworkBus {
     if (typeof Peer === 'undefined') return;
 
     try {
-      const peerId = `gwics-bot-or-not-${pin}`;
+      const peerId = `gwics-bot-${pin}`;
       this.peer = new Peer(peerId, {
         debug: 1,
         config: {
@@ -122,7 +127,7 @@ class UniversalNetworkBus {
       });
 
       this.peer.on('error', (err) => {
-        console.warn('[HOST P2P] Peer warning:', err.type);
+        console.warn('[HOST P2P] Peer info:', err.type);
       });
     } catch (e) {
       console.warn('[HOST P2P] Setup error:', e);
@@ -145,7 +150,7 @@ class UniversalNetworkBus {
       });
 
       this.peer.on('open', () => {
-        const hostPeerId = `gwics-bot-or-not-${pin}`;
+        const hostPeerId = `gwics-bot-${pin}`;
         this.hostConn = this.peer.connect(hostPeerId, { reliable: true });
 
         this.hostConn.on('open', () => {
@@ -157,66 +162,13 @@ class UniversalNetworkBus {
         this.hostConn.on('data', (data) => {
           this.handleIncomingMessage(data);
         });
-
-        this.hostConn.on('close', () => {
-          console.warn('[CLIENT P2P] Host connection closed');
-        });
       });
     } catch (e) {
       console.warn('[CLIENT P2P] Connection error:', e);
     }
   }
 
-  async handleHostIncomingData(conn, msg) {
-    if (!this.authoritativeEngine || !msg || !msg.event) return;
-
-    const { event, payload, ackId } = msg;
-
-    if (event === 'player_join') {
-      try {
-        const res = await this.authoritativeEngine.joinPlayer(payload.pin, payload.displayName, payload.token, payload.isPracticeOnly);
-        conn.send({ ackId, result: { success: true, ...res } });
-        // Send state to player
-        const playerState = await this.authoritativeEngine.getPlayerState(res.player.id);
-        conn.send({ event: 'player_state_update', data: playerState });
-      } catch (err) {
-        conn.send({ ackId, result: { success: false, error: err.message } });
-      }
-    } else if (event === 'player_submit') {
-      try {
-        const q = this.authoritativeEngine.getActiveQuestion();
-        const activeQId = q?.id || 'round_4_showdown';
-        const isCorrect = (payload.chosenOption === (q?.answer || this.authoritativeEngine.session?.showdownMappings?.correctAnswer));
-
-        const res = await window.ClientScoringEngine.submitAnswer(this.authoritativeEngine.session.id, payload.playerId, activeQId, payload.chosenOption, isCorrect, payload.actionId);
-        conn.send({ ackId, result: res });
-
-        const playerState = await this.authoritativeEngine.getPlayerState(payload.playerId);
-        conn.send({ event: 'player_state_update', data: playerState });
-        this.authoritativeEngine.broadcastState();
-      } catch (err) {
-        conn.send({ ackId, result: { success: false, error: err.message } });
-      }
-    } else if (event === 'player_buy_hint') {
-      try {
-        const q = this.authoritativeEngine.getActiveQuestion();
-        const activeQId = q?.id || 'round_4_showdown';
-        const res = await window.ClientScoringEngine.purchaseHint(this.authoritativeEngine.session.id, payload.playerId, activeQId, payload.actionId);
-        conn.send({ ackId, result: { ...res, hintText: q?.hint } });
-
-        const playerState = await this.authoritativeEngine.getPlayerState(payload.playerId);
-        conn.send({ event: 'player_state_update', data: playerState });
-      } catch (err) {
-        conn.send({ ackId, result: { success: false, error: err.message } });
-      }
-    } else if (event === 'projector_join') {
-      const state = await this.authoritativeEngine.getAudienceSafeState();
-      conn.send({ ackId, result: { success: true, state } });
-      conn.send({ event: 'state_update', data: state });
-    }
-  }
-
-  handleIncomingMessage(msg) {
+  async handleIncomingMessage(msg) {
     if (!msg) return;
     if (msg.event) {
       this.trigger(msg.event, msg.data);
@@ -228,13 +180,120 @@ class UniversalNetworkBus {
     }
   }
 
-  emit(event, payload, callback) {
+  async emit(event, payload, callback) {
     if (this.mode === 'socketio' && this.socket && this.socket.connected) {
       this.socket.emit(event, payload, callback);
       return;
     }
 
-    // P2P / BroadcastChannel fallback
+    // Static mode (GitHub Pages)
+    const engine = this.ensureEngine();
+
+    if (engine) {
+      if (event === 'player_join') {
+        try {
+          const pin = payload.pin || '123456';
+          const res = await engine.joinPlayer(pin, payload.displayName, payload.token, payload.isPracticeOnly);
+          this.playerId = res.player.id;
+          const playerState = engine.getPlayerState(res.player.id);
+
+          if (typeof callback === 'function') {
+            callback({ success: true, ...res, state: playerState });
+          }
+          this.trigger('player_state_update', playerState);
+
+          // If practice button was clicked, launch practice question right away
+          if (payload.isPracticeOnly) {
+            engine.launchPracticeQuestion();
+          }
+
+          // Broadcast to projector and other tabs
+          this.broadcast('state_update', engine.getAudienceSafeState());
+          return;
+        } catch (err) {
+          if (typeof callback === 'function') {
+            callback({ success: false, error: err.message });
+          }
+          return;
+        }
+      }
+
+      if (event === 'player_submit') {
+        try {
+          const q = engine.getActiveQuestion();
+          const activeQId = q?.id || 'q_active';
+          const isCorrect = (payload.chosenOption === q?.answer);
+
+          const res = await ClientScoringEngine.submitAnswer(
+            engine.session.id,
+            this.playerId || 'p_local',
+            activeQId,
+            payload.chosenOption,
+            isCorrect,
+            payload.actionId
+          );
+
+          if (typeof callback === 'function') {
+            callback(res);
+          }
+
+          const playerState = engine.getPlayerState(this.playerId || 'p_local');
+          this.trigger('player_state_update', playerState);
+          this.broadcast('state_update', engine.getAudienceSafeState());
+          return;
+        } catch (err) {
+          if (typeof callback === 'function') {
+            callback({ success: false, error: err.message });
+          }
+          return;
+        }
+      }
+
+      if (event === 'player_buy_hint') {
+        try {
+          const q = engine.getActiveQuestion();
+          const activeQId = q?.id || 'q_active';
+
+          if (q?.isPractice) {
+            if (typeof callback === 'function') {
+              callback({ success: true, hintText: q.hint, balance: 100 });
+            }
+            return;
+          }
+
+          const res = await ClientScoringEngine.purchaseHint(
+            engine.session.id,
+            this.playerId || 'p_local',
+            activeQId,
+            payload.actionId
+          );
+
+          if (typeof callback === 'function') {
+            callback({ ...res, hintText: q?.hint });
+          }
+
+          const playerState = engine.getPlayerState(this.playerId || 'p_local');
+          this.trigger('player_state_update', playerState);
+          return;
+        } catch (err) {
+          if (typeof callback === 'function') {
+            callback({ success: false, error: err.message });
+          }
+          return;
+        }
+      }
+
+      if (event === 'projector_join') {
+        const state = engine.getAudienceSafeState();
+        if (typeof callback === 'function') {
+          callback({ success: true, state });
+        }
+        this.trigger('state_update', state);
+        return;
+      }
+    }
+
+    // Remote fallback message passing
     const ackId = 'ack_' + Math.random().toString(36).slice(2, 9);
     if (callback) {
       if (!this._pendingAcks) this._pendingAcks = new Map();
@@ -242,28 +301,23 @@ class UniversalNetworkBus {
     }
 
     const message = { event, payload, ackId };
-
     if (this.hostConn && this.hostConn.open) {
       this.hostConn.send(message);
     }
-
     if (this.bc) {
       this.bc.postMessage(message);
     }
   }
 
   broadcast(event, data) {
-    // Send to all WebRTC connections (Host -> players & projector)
     for (const conn of this.connections.values()) {
       if (conn.open) {
         conn.send({ event, data });
       }
     }
-    // Also post to local BroadcastChannel for multi-tab rehearsal
     if (this.bc) {
       this.bc.postMessage({ event, data });
     }
-    // Also trigger locally if subscribed
     this.trigger(event, data);
   }
 
@@ -278,7 +332,7 @@ class UniversalNetworkBus {
     const list = this.handlers.get(event);
     if (list) {
       list.forEach(h => {
-        try { h(data); } catch (e) { console.error('[BUS HANDLER ERROR]', e); }
+        try { h(data); } catch (e) { console.error('[BUS ERROR]', e); }
       });
     }
   }
