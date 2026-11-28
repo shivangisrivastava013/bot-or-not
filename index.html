@@ -206,9 +206,19 @@
           <!-- Populated via JS -->
         </div>
 
-        <!-- Lock Submission Confirmation -->
+        <!-- Lock Submission Confirmation with Score Display -->
         <div id="lockConfirmationBanner" class="lock-banner" style="display: none;">
-          <span>✓</span> <span id="lockedAnswerText">Answer locked in!</span>
+          <div class="lock-status-row">
+            <span>🔒</span>
+            <span id="lockedAnswerText">Answer locked in!</span>
+          </div>
+          <div id="lockedScoreFeedback" class="locked-score-feedback">
+            <div class="current-score-pill">
+              <span>⚡ Current Score:</span>
+              <strong id="lockedCurrentScore">100</strong> <span>XP</span>
+            </div>
+            <div id="lockedScoreDelta" class="score-delta-pill correct">+100 XP credited</div>
+          </div>
         </div>
 
         <!-- Personal Result & Reveal Card -->

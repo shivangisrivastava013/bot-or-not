@@ -71,6 +71,9 @@ class PlayerClient {
     this.choicesGrid = document.getElementById('choicesGrid');
     this.lockConfirmationBanner = document.getElementById('lockConfirmationBanner');
     this.lockedAnswerText = document.getElementById('lockedAnswerText');
+    this.lockedScoreFeedback = document.getElementById('lockedScoreFeedback');
+    this.lockedCurrentScore = document.getElementById('lockedCurrentScore');
+    this.lockedScoreDelta = document.getElementById('lockedScoreDelta');
 
     this.hintSection = document.getElementById('hintSection');
     this.buyHintBtn = document.getElementById('buyHintBtn');
@@ -322,8 +325,9 @@ class PlayerClient {
   }
 
   updateHeaderXp(balance) {
-    this.playerXpBadge.style.display = 'flex';
-    this.headerXpCount.textContent = balance;
+    if (this.playerXpBadge) this.playerXpBadge.style.display = 'flex';
+    if (this.headerXpCount) this.headerXpCount.textContent = balance;
+    if (this.lockedCurrentScore) this.lockedCurrentScore.textContent = balance;
   }
 
   showScreen(screen) {
@@ -534,12 +538,17 @@ class PlayerClient {
       this.choicesGrid.appendChild(btn);
     });
 
-    // 5. Lock confirmation banner
+    // 5. Lock confirmation banner & Real-Time Score Feedback
     if (player.hasSubmitted) {
-      this.lockConfirmationBanner.style.display = 'flex';
-      this.lockedAnswerText.textContent = `Choice recorded: ${player.submittedOption}. Locked in!`;
+      this.showLockConfirmation(player.submittedOption, {
+        balance: player.balance,
+        isCorrect: player.isCorrect,
+        deltaXp: player.deltaXp
+      });
     } else {
-      this.lockConfirmationBanner.style.display = 'none';
+      if (this.lockConfirmationBanner) {
+        this.lockConfirmationBanner.style.display = 'none';
+      }
     }
 
     // 6. Reveal card & Practice Navigation Flow
@@ -655,9 +664,28 @@ class PlayerClient {
         alert(res.error || 'Failed to submit answer.');
         return;
       }
-      this.lockConfirmationBanner.style.display = 'flex';
-      this.lockedAnswerText.textContent = `Choice recorded: ${chosenOption}. Locked in!`;
-      if (window.soundFX) window.soundFX.playLock();
+
+      // Update score in header immediately with animation
+      if (res.balance !== undefined) {
+        this.updateHeaderXp(res.balance);
+        if (this.playerXpBadge) {
+          this.playerXpBadge.classList.add('score-pop');
+          setTimeout(() => this.playerXpBadge.classList.remove('score-pop'), 600);
+        }
+      }
+
+      // Display locked confirmation and credited score
+      this.showLockConfirmation(chosenOption, res);
+
+      // Sound and particle celebration
+      if (window.soundFX) {
+        if (res.isCorrect) {
+          window.soundFX.playCorrect();
+          if (window.confettiFX) window.confettiFX.launch();
+        } else {
+          window.soundFX.playLock();
+        }
+      }
 
       // Disable choice buttons and mark selected
       const buttons = this.choicesGrid.querySelectorAll('.choice-btn');
@@ -666,6 +694,30 @@ class PlayerClient {
         if (b.textContent === chosenOption) b.classList.add('selected');
       });
     });
+  }
+
+  showLockConfirmation(chosenOption, res) {
+    if (!this.lockConfirmationBanner) return;
+    this.lockConfirmationBanner.style.display = 'flex';
+    if (this.lockedAnswerText) {
+      this.lockedAnswerText.textContent = `Choice: ${chosenOption} (Locked in)`;
+    }
+    const currentScore = res?.balance !== undefined ? res.balance : (parseInt(this.headerXpCount?.textContent, 10) || 100);
+    if (this.lockedCurrentScore) {
+      this.lockedCurrentScore.textContent = currentScore;
+    }
+    if (this.lockedScoreDelta) {
+      if (res?.isCorrect) {
+        this.lockedScoreDelta.textContent = `+${res.deltaXp || 100} XP credited!`;
+        this.lockedScoreDelta.className = 'score-delta-pill correct';
+      } else if (res?.isCorrect === false) {
+        this.lockedScoreDelta.textContent = '+0 XP (Incorrect)';
+        this.lockedScoreDelta.className = 'score-delta-pill incorrect';
+      } else {
+        this.lockedScoreDelta.textContent = 'Answer recorded';
+        this.lockedScoreDelta.className = 'score-delta-pill';
+      }
+    }
   }
 
   startCountdown(deadlineMs, isPaused, pausedRemainingMs) {

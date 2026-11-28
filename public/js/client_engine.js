@@ -522,7 +522,32 @@ const ClientScoringEngine = {
       return { success: false, reason: 'One locked submission per question. Answer already recorded.' };
     }
     this.submissions.set(key, { sessionId, playerId, questionId, chosenOption, isCorrect, actionId });
-    return { success: true, chosenOption };
+
+    // Credit points immediately once player chooses an answer
+    const currentScore = this.getPlayerScore(sessionId, playerId);
+    let deltaXp = isCorrect ? 100 : 0;
+    let newBalance = currentScore.balance + deltaXp;
+
+    if (isCorrect) {
+      this.ledger.push({
+        sessionId,
+        playerId,
+        questionId,
+        deltaXp: 100,
+        balanceAfter: newBalance,
+        reason: 'CORRECT_ANSWER',
+        actionId,
+        createdAt: Date.now()
+      });
+    }
+
+    return {
+      success: true,
+      chosenOption,
+      isCorrect,
+      deltaXp,
+      balance: newBalance
+    };
   },
 
   async processReveal(sessionId, questionId) {
@@ -869,6 +894,8 @@ class ClientGameManager {
 
     let hasSubmitted = false;
     let submittedOption = null;
+    let isCorrectChoice = false;
+    let deltaXpChoice = 0;
     let hasHint = false;
     let hintText = null;
 
@@ -878,6 +905,8 @@ class ClientGameManager {
       if (sub) {
         hasSubmitted = true;
         submittedOption = sub.chosenOption;
+        isCorrectChoice = Boolean(sub.isCorrect);
+        deltaXpChoice = sub.isCorrect ? 100 : 0;
       }
       const hintKey = this.session.id + ':' + playerId + ':' + q.id;
       if (ClientScoringEngine.hints.has(hintKey)) {
@@ -909,6 +938,8 @@ class ClientGameManager {
         totalPlayers: standings.length,
         hasSubmitted,
         submittedOption,
+        isCorrect: isCorrectChoice,
+        deltaXp: deltaXpChoice,
         hasHint,
         hintText,
         result

@@ -47,3 +47,18 @@ test('Audio track integrity check: All round 3 audio files exist in media and pu
     assert.ok(size > 10000, `Audio file ${fn} too small: ${size} bytes`);
   }
 });
+
+test('Score display and immediate crediting check', () => {
+  const indexHtml = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf-8');
+  assert.ok(indexHtml.includes('id="lockedCurrentScore"'), 'index.html must have lockedCurrentScore element');
+  assert.ok(indexHtml.includes('id="lockedScoreFeedback"'), 'index.html must have lockedScoreFeedback element');
+  assert.ok(indexHtml.includes('id="headerXpCount"'), 'index.html must have headerXpCount element');
+
+  const playerJs = fs.readFileSync(path.join(__dirname, '../public/js/player.js'), 'utf-8');
+  assert.ok(playerJs.includes('showLockConfirmation'), 'player.js must define showLockConfirmation');
+  assert.ok(playerJs.includes('updateHeaderXp(res.balance)'), 'player.js must update header XP immediately on submit');
+
+  const clientEngineJs = fs.readFileSync(path.join(__dirname, '../public/js/client_engine.js'), 'utf-8');
+  assert.ok(clientEngineJs.includes('deltaXp: 100'), 'ClientScoringEngine must credit 100 deltaXp upon submission');
+  assert.ok(clientEngineJs.includes('balance: newBalance'), 'ClientScoringEngine must return newBalance upon submission');
+});
