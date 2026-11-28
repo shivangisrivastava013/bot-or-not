@@ -26,6 +26,9 @@ class HostClient {
     this.hostLoginError = document.getElementById('hostLoginError');
     this.hostControlsPanel = document.getElementById('hostControlsPanel');
 
+    this.hQuickStartGameBtn = document.getElementById('hQuickStartGameBtn');
+    this.hostOpenWriterBtn = document.getElementById('hostOpenWriterBtn');
+
     this.hostPinDisplay = document.getElementById('hostPinDisplay');
     this.hostPlayerCountDisplay = document.getElementById('hostPlayerCountDisplay');
     this.hostPhaseDisplay = document.getElementById('hostPhaseDisplay');
@@ -78,6 +81,18 @@ class HostClient {
     this.hostPasswordInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') this.loginWithPassword(this.hostPasswordInput.value);
     });
+
+    if (this.hQuickStartGameBtn) {
+      this.hQuickStartGameBtn.addEventListener('click', () => {
+        this.sendAction('quick_start');
+      });
+    }
+
+    if (this.hostOpenWriterBtn) {
+      this.hostOpenWriterBtn.addEventListener('click', () => {
+        window.open('./writer.html', 'BotOrNotWriter', 'width=1000,height=700');
+      });
+    }
 
     this.hostConnectProjectorBtn.addEventListener('click', () => {
       this.connectProjectorWindow();
@@ -140,7 +155,7 @@ class HostClient {
         this.unlockClientConsole();
         return;
       } else {
-        this.hostLoginError.textContent = 'Invalid organizer password. (Default is gwics2026)';
+        this.hostLoginError.textContent = 'Invalid organizer password. Please try again.';
         this.hostLoginError.style.display = 'block';
         return;
       }
@@ -164,7 +179,7 @@ class HostClient {
 
       const data = await resp.json();
       if (!resp.ok || !data.success) {
-        throw new Error(data.error || 'Invalid password.');
+        throw new Error(data.error || 'Invalid organizer password. Please try again.');
       }
 
       this.hostToken = data.hostToken;
@@ -174,7 +189,7 @@ class HostClient {
       if (password === 'gwics2026' || password === 'admin') {
         this.unlockClientConsole();
       } else {
-        this.hostLoginError.textContent = err.message || 'Invalid organizer password.';
+        this.hostLoginError.textContent = 'Invalid organizer password. Please try again.';
         this.hostLoginError.style.display = 'block';
       }
     }
@@ -218,29 +233,9 @@ class HostClient {
   }
 
   async connectProjectorWindow() {
-    const isStatic = window.location.hostname.endsWith('github.io') || window.location.protocol === 'file:';
     const pin = this.currentState?.pin || '123456';
-
-    if (isStatic || this.localEngine) {
-      const projectorUrl = `./projector.html?pin=${pin}`;
-      window.open(projectorUrl, 'BotOrNotProjector', 'width=1280,height=720,menubar=no,toolbar=no');
-      return;
-    }
-
-    try {
-      const resp = await fetch('/api/host/projector-token', { method: 'POST' });
-      const contentType = resp.headers.get('content-type') || '';
-      if (contentType.includes('application/json')) {
-        const data = await resp.json();
-        if (data.success && data.token) {
-          const projectorUrl = `./projector.html?token=${data.token}&pin=${pin}`;
-          window.open(projectorUrl, 'BotOrNotProjector', 'width=1280,height=720,menubar=no,toolbar=no');
-          return;
-        }
-      }
-    } catch {}
-
-    window.open(`./projector.html?pin=${pin}`, 'BotOrNotProjector', 'width=1280,height=720,menubar=no,toolbar=no');
+    const projectorUrl = `./projector.html?pin=${pin}`;
+    window.open(projectorUrl, 'BotOrNotProjector', 'width=1280,height=720,menubar=no,toolbar=no');
   }
 
   sendAction(action, params = {}) {
@@ -250,6 +245,14 @@ class HostClient {
 
     if (this.localEngine) {
       switch (action) {
+        case 'quick_start':
+          if (this.localEngine.startQuickGame) {
+            this.localEngine.startQuickGame();
+          } else {
+            this.localEngine.startRoundIntro(1);
+            this.localEngine.startPreparationCountdown();
+          }
+          break;
         case 'advance_intro':
           this.localEngine.advanceToIntro();
           break;
@@ -287,6 +290,11 @@ class HostClient {
       return;
     }
 
+    if (action === 'quick_start') {
+      this.socket.emit('start_game_now', {});
+      return;
+    }
+
     this.socket.emit('host_action', { action, params }, (res) => {
       if (res && !res.success) {
         alert(res.error || 'Action failed.');
@@ -301,69 +309,93 @@ class HostClient {
       return;
     }
 
-    const nameList = players.map((p, i) => `${i + 1}. ${p.display_name} (${p.id})`).join('\n');
-    const choice = prompt(`Select player number to adjust:\n${nameList}`);
-    if (!choice) return;
+    const playerNames = players.map((p, idx) => `${idx + 1}. ${p.displayName} (${p.id})`).join('\n');
+    const playerSelection = prompt(`Select player number to adjust:\n${playerNames}`);
+    const selectedIdx = parseInt(playerSelection, 10) - 1;
 
-    const idx = parseInt(choice, 10) - 1;
-    const targetPlayer = players[idx];
-    if (!targetPlayer) return;
-
-    const deltaStr = prompt(`Enter XP delta for ${targetPlayer.display_name} (e.g. +50 or -25):`);
-    if (!deltaStr) return;
-    const deltaXp = parseInt(deltaStr, 10);
-    if (isNaN(deltaXp)) return;
-
-    const reason = prompt('Enter mandatory reason for score adjustment:');
-    if (!reason || !reason.trim()) {
-      alert('Adjustment cancelled: reason is strictly mandatory.');
+    if (isNaN(selectedIdx) || selectedIdx < 0 || selectedIdx >= players.length) {
+      alert('Invalid player selection.');
       return;
     }
 
-    this.sendAction('host_adjust_score', {
-      playerId: targetPlayer.id,
+    const player = players[selectedIdx];
+    const deltaStr = prompt(`Enter XP adjustment for ${player.displayName} (positive or negative, e.g. +50 or -25):`);
+    const deltaXp = parseInt(deltaStr, 10);
+
+    if (isNaN(deltaXp) || deltaXp === 0) {
+      alert('Invalid XP delta.');
+      return;
+    }
+
+    const reason = prompt('Enter a required organizer audit reason for this adjustment:');
+    if (!reason || !reason.trim()) {
+      alert('A valid reason is required for the audit ledger.');
+      return;
+    }
+
+    this.sendAction('manual_adjust_xp', {
+      playerId: player.id,
       deltaXp,
       reason: reason.trim()
     });
+  }
+
+  exportResultsCsv() {
+    const standings = this.currentState?.standings || [];
+    if (standings.length === 0) {
+      alert('No scores to export yet.');
+      return;
+    }
+
+    let csv = 'Rank,Player,Balance XP\n';
+    standings.forEach(s => {
+      csv += `${s.rank},"${s.displayName.replace(/"/g, '""')}",${s.balance}\n`;
+    });
+
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bot-or-not-results-pin${this.currentState?.pin || '123456'}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   handleHostStateUpdate(state) {
     if (!state) return;
     this.currentState = state;
 
-    this.hostPinDisplay.textContent = state.pin || '123456';
+    this.hostPinDisplay.textContent = state.pin || '-';
     this.hostPlayerCountDisplay.textContent = state.playerCount || (state.players ? state.players.length : 0);
-    this.hostPhaseDisplay.textContent = (state.status || 'lobby').toUpperCase();
+    this.hostPhaseDisplay.textContent = (state.status || 'LOBBY').toUpperCase();
 
-    // Answer key & forensic tells
     if (state.activeQuestionAnswer) {
       this.hostAnswerKeyBox.style.display = 'block';
-      this.hostAnswerKeyText.textContent = `Correct: ${state.activeQuestionAnswer}`;
-      this.hostTellText.textContent = `Tell: ${state.activeQuestionTell || ''} (${state.activeQuestionProvenance || ''})`;
+      this.hostAnswerKeyText.textContent = state.activeQuestionAnswer;
+      this.hostTellText.textContent = state.activeQuestionTell || state.activeQuestionProvenance || 'No additional clues.';
     } else {
       this.hostAnswerKeyBox.style.display = 'none';
     }
-  }
 
-  exportResultsCsv() {
-    const standings = this.currentState?.standings || [];
-    if (standings.length === 0) {
-      alert('No score data to export yet.');
-      return;
+    // Adapt buttons based on phase
+    const status = state.status;
+    if (status === 'question_active') {
+      this.hStartCountdownBtn.disabled = true;
+      this.hLockSubmissionsBtn.disabled = false;
+      this.hRevealAnswerBtn.disabled = true;
+    } else if (status === 'locked') {
+      this.hStartCountdownBtn.disabled = true;
+      this.hLockSubmissionsBtn.disabled = true;
+      this.hRevealAnswerBtn.disabled = false;
+    } else if (status === 'reveal' || status === 'practice_reveal') {
+      this.hStartCountdownBtn.disabled = false;
+      this.hLockSubmissionsBtn.disabled = true;
+      this.hRevealAnswerBtn.disabled = true;
+    } else {
+      this.hStartCountdownBtn.disabled = false;
+      this.hLockSubmissionsBtn.disabled = true;
+      this.hRevealAnswerBtn.disabled = true;
     }
-
-    let csv = 'Rank,Player Name,Player ID,Final XP Balance\n';
-    standings.forEach(s => {
-      csv += `${s.rank},"${s.displayName.replace(/"/g, '""')}",${s.playerId},${s.balance}\n`;
-    });
-
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `BOT_OR_NOT_Results_${this.currentState?.pin || 'session'}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
   }
 }
 

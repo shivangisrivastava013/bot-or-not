@@ -55,16 +55,16 @@
           </button>
         </form>
 
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 18px;">
-          <button id="howToPlayBtn" class="btn btn-outline" style="width: auto; padding: 6px 14px; font-size: 13px;">How to Play</button>
-          <span style="font-size: 12px; color: var(--text-dim);">GWiCS Tech Showdown</span>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 18px; gap: 8px;">
+          <button id="howToPlayBtn" class="btn btn-outline" style="flex: 1; padding: 6px 10px; font-size: 13px;">How to Play</button>
+          <button id="lobbyHostBtn" class="btn btn-outline" style="flex: 1; padding: 6px 10px; font-size: 13px; border-color: var(--accent-gold); color: var(--accent-gold);">⚙️ Host Controls</button>
         </div>
 
         <!-- Practice Question Invitation -->
         <div class="practice-banner">
           <div>
             <div style="font-weight: 600; font-size: 14px; color: var(--text-main);">Arrived early?</div>
-            <div class="practice-text">Try an unscored practice question.</div>
+            <div class="practice-text">Try unscored practice questions (1–2 per round).</div>
           </div>
           <button id="startPracticeBtn" class="btn btn-secondary" style="width: auto; padding: 6px 14px; font-size: 13px;">Practice</button>
         </div>
@@ -85,7 +85,7 @@
         </div>
         <div style="margin-top: 24px;">
           <button id="waitingPracticeBtn" class="btn btn-secondary" style="max-width: 280px; margin: 0 auto; font-size: 14px;">
-            🎯 Play Practice Question Now
+            🎯 Play Practice Questions (6 Total)
           </button>
         </div>
       </div>
@@ -94,6 +94,13 @@
     <!-- Screen 3: Active Question Screen -->
     <section id="questionScreen" class="screen-view" style="display: none;">
       <div class="game-card">
+
+        <!-- Practice Navigation Bar (Only visible in Practice mode) -->
+        <div id="practiceTopBar" style="display: none; justify-content: space-between; align-items: center; background: rgba(110, 231, 249, 0.1); border: 1px solid var(--accent-cyan); border-radius: var(--radius-sm); padding: 8px 14px; margin-bottom: 14px;">
+          <span style="font-family: var(--font-mono); font-size: 13px; color: var(--accent-cyan); font-weight: 600;" id="practiceStepIndicator">PRACTICE (1 of 6) · UNSCORED</span>
+          <button id="exitPracticeBtn" class="btn btn-outline" style="width: auto; padding: 4px 10px; font-size: 12px; border-color: var(--accent-cyan); color: var(--accent-cyan);">← Exit to Game</button>
+        </div>
+
         <div class="question-meta">
           <span id="questionCategory">ROUND 1: REALITY CHECK</span>
           <span id="questionTimer" class="timer-pill">25s</span>
@@ -103,7 +110,7 @@
 
         <!-- Media Display (Image / Audio) -->
         <div id="mediaContainer" class="media-container" style="display: none;">
-          <img id="questionImage" src="" alt="Competition media subject">
+          <img id="questionImage" src="./media/practice_01.png" alt="Competition media subject">
         </div>
 
         <!-- Audio Indicator -->
@@ -172,6 +179,16 @@
             <div style="font-family: var(--font-mono); font-size: 12px; color: var(--accent-gold); text-transform: uppercase;">Forensic Tell:</div>
             <p id="resultTellText" style="margin-top: 4px;"></p>
             <div id="resultProvenance" style="margin-top: 6px; font-size: 12px; color: var(--text-dim);"></div>
+          </div>
+
+          <!-- Practice Navigation Flow Buttons (Visible on practice reveal) -->
+          <div id="practiceNavButtons" style="display: none; margin-top: 16px; flex-direction: column; gap: 8px;">
+            <button id="nextPracticeBtn" class="btn btn-primary" style="font-size: 14px; font-weight: 600;">
+              Next Practice Question →
+            </button>
+            <button id="finishPracticeBtn" class="btn btn-outline" style="font-size: 13px;">
+              ← Return to Main Game
+            </button>
           </div>
         </div>
       </div>
@@ -256,6 +273,14 @@
 
       <!-- Host Controls Panel (Shown when authorized) -->
       <div id="hostControlsPanel" style="display: none;">
+
+        <!-- Quick Launch Highlight Card -->
+        <div style="background: linear-gradient(135deg, rgba(255, 181, 71, 0.14), rgba(110, 231, 249, 0.14)); border: 1px solid var(--accent-gold); border-radius: var(--radius-md); padding: 14px; margin-bottom: 16px; text-align: center;">
+          <div style="font-family: var(--font-display); font-size: 15px; color: var(--accent-gold); font-weight: 700; margin-bottom: 4px;">🚀 Live Event Launcher</div>
+          <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Start Round 1 immediately with a 3-second countdown for all players on phones and projector.</p>
+          <button id="hQuickStartGameBtn" class="btn btn-primary" style="font-weight: 700; font-size: 14px; background: var(--accent-gold); color: #101318;">🚀 START ROUND 1 NOW</button>
+        </div>
+
         <!-- Status summary -->
         <div style="background: var(--bg-surface-elevated); padding: 12px; border-radius: var(--radius-md); margin-bottom: 16px; border: 1px solid var(--border-subtle);">
           <div style="display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px;">
@@ -268,10 +293,15 @@
           </div>
         </div>
 
-        <!-- Projector Connection -->
-        <button id="hostConnectProjectorBtn" class="btn btn-secondary" style="margin-bottom: 16px;">
-          📽️ Connect Projector Window ↗
-        </button>
+        <!-- Projector and Writer Connections -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px;">
+          <button id="hostConnectProjectorBtn" class="btn btn-secondary" style="font-size: 12px; padding: 8px 6px;">
+            📽️ Projector Window ↗
+          </button>
+          <button id="hostOpenWriterBtn" class="btn btn-secondary" style="font-size: 12px; padding: 8px 6px;">
+            ✍️ Writer Portal ↗
+          </button>
+        </div>
 
         <!-- Question Flow Buttons -->
         <h5 style="font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px;">Question Flow</h5>

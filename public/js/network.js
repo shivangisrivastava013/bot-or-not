@@ -202,13 +202,11 @@ class UniversalNetworkBus {
           }
           this.trigger('player_state_update', playerState);
 
-          // If practice button was clicked, launch practice question right away
           if (payload.isPracticeOnly) {
-            engine.launchPracticeQuestion();
+            engine.launchPracticeQuestion(0);
+          } else {
+            this.broadcast('state_update', engine.getAudienceSafeState());
           }
-
-          // Broadcast to projector and other tabs
-          this.broadcast('state_update', engine.getAudienceSafeState());
           return;
         } catch (err) {
           if (typeof callback === 'function') {
@@ -216,6 +214,22 @@ class UniversalNetworkBus {
           }
           return;
         }
+      }
+
+      if (event === 'next_practice') {
+        engine.nextPracticeQuestion();
+        return;
+      }
+
+      if (event === 'exit_practice') {
+        engine.exitPractice();
+        return;
+      }
+
+      if (event === 'start_game_now') {
+        engine.startRoundIntro(1);
+        engine.launchCurrentQuestion();
+        return;
       }
 
       if (event === 'player_submit') {
@@ -235,6 +249,11 @@ class UniversalNetworkBus {
 
           if (typeof callback === 'function') {
             callback(res);
+          }
+
+          // If in practice mode, reveal immediately so player can learn
+          if (q?.isPractice) {
+            engine.revealPracticeQuestion();
           }
 
           const playerState = engine.getPlayerState(this.playerId || 'p_local');
@@ -293,7 +312,6 @@ class UniversalNetworkBus {
       }
     }
 
-    // Remote fallback message passing
     const ackId = 'ack_' + Math.random().toString(36).slice(2, 9);
     if (callback) {
       if (!this._pendingAcks) this._pendingAcks = new Map();

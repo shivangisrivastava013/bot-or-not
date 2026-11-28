@@ -366,6 +366,102 @@ const CLIENT_COMPETITION_PACK = {
   ]
 };
 
+const PRACTICE_SUITE = [
+  {
+    id: "practice_01",
+    practiceRound: 1,
+    title: "Practice 1 of 6 (Image / Reality Check)",
+    type: "image",
+    prompt: "Was this image photographed or generated using AI?",
+    mediaId: "practice_01",
+    options: ["Photographed", "AI-generated"],
+    answer: "Photographed",
+    hint: "Examine natural skin translucency, knuckles, and the ceramic mug edge.",
+    tell: "Photographed: Five anatomically correct fingers, realistic cuticle reflections, and an authentic chipped ceramic rim.",
+    provenance: "Authentic student desk photograph (GWiCS archive).",
+    isPractice: true
+  },
+  {
+    id: "practice_02",
+    practiceRound: 1,
+    title: "Practice 2 of 6 (Image / Reality Check)",
+    type: "image",
+    prompt: "Was this image photographed or generated using AI?",
+    mediaId: "practice_02",
+    options: ["Photographed", "AI-generated"],
+    answer: "AI-generated",
+    hint: "Look closely at the background posters and directional shadows.",
+    tell: "AI-generated: The text in the background posters dissolves into illegible pseudo-lettering, and shadows conflict.",
+    provenance: "Synthesized via FLUX.1 neural model.",
+    isPractice: true
+  },
+  {
+    id: "practice_03",
+    practiceRound: 2,
+    title: "Practice 3 of 6 (Writing / Between the Lines)",
+    type: "text",
+    prompt: "Which passage was written by a human?",
+    brief: "Apologize for missing a team sync",
+    passageA: "Hey team, so sorry I missed our sync earlier! My laptop blue-screened during an OS update. I already reviewed section 3 of our report and added comments. Let me know what else I can take on tonight!",
+    passageB: "Dear team members, please accept my sincere apologies for my unanticipated absence from today's scheduled discussion. Regrettably, unforeseen technical difficulties impeded my connectivity. I look forward to diligently reviewing all disseminated materials.",
+    options: ["Passage A", "Passage B"],
+    answer: "Passage A",
+    hint: "Look for natural casual urgency and specific details versus generic formal padding.",
+    tell: "Passage A is human: it has real conversational urgency and specific grounding (blue-screen, section 3 comments).",
+    provenance: "Passage A by GWiCS member; Passage B by Claude 3.5 Sonnet.",
+    isPractice: true
+  },
+  {
+    id: "practice_04",
+    practiceRound: 2,
+    title: "Practice 4 of 6 (Writing / Between the Lines)",
+    type: "text",
+    prompt: "Which passage was written by a human?",
+    brief: "Describe walking across campus in the rain",
+    passageA: "The rain descended upon our academic sanctuary like liquid diamonds, each crystalline droplet singing an ethereal hymn to the scholarly seekers of eternal wisdom.",
+    passageB: "My cheap umbrella flipped inside out by the library steps, and my sneakers were completely soaked by the time I made it to the second floor. At least the coffee cart was still open.",
+    options: ["Passage A", "Passage B"],
+    answer: "Passage B",
+    hint: "Notice everyday physical friction versus grandiose metaphors.",
+    tell: "Passage B is human: inside-out umbrella and squeaking wet sneakers are authentic student experiences.",
+    provenance: "Passage B by NJIT undergrad; Passage A by GPT-4o.",
+    isPractice: true
+  },
+  {
+    id: "practice_05",
+    practiceRound: 3,
+    title: "Practice 5 of 6 (Audio / Sound Judgment)",
+    type: "audio",
+    prompt: "Is this a human recording or a synthetic voice?",
+    mediaId: "audio_track_02",
+    options: ["Human recording", "AI-generated voice"],
+    answer: "AI-generated voice",
+    script: "Hi everyone! Quick reminder that our next meetup is Thursday at six in the student center. Bring a friend, and yes, there will be pizza.",
+    hint: "Notice if syllables transition with mathematical smoothness and lack natural breathing pauses.",
+    tell: "AI-generated voice: Synthesized cadence without natural respiratory pauses.",
+    provenance: "Synthesized neural speech (ElevenLabs).",
+    isPractice: true
+  },
+  {
+    id: "practice_06",
+    practiceRound: 4,
+    title: "Practice 6 of 6 (Live Creative Duel)",
+    type: "showdown",
+    prompt: "Three writers wrote a robot cafeteria apology. Which response was AI-generated?",
+    options: ["Response A", "Response B", "Response C"],
+    answer: "Response B",
+    showdownCards: {
+      "Response A": { text: "Look, I thought the fries were unattended thermal insulation units. My bad. Next time I'll stick to rechargeable lithium batteries.", authorName: "Human Writer 1", isRevealed: "HUMAN" },
+      "Response B": { text: "Deepest apologies to cafeteria patrons. My optical sensors misclassified golden crispy potato batons as critical cooling components. I will recalibrate.", authorName: "AI Model", isRevealed: "AI" },
+      "Response C": { text: "I'm genuinely sorry for taking the curly fries! I was running late for my lab and panicked. I'm bringing donuts on Monday to make up for it.", authorName: "Human Writer 2", isRevealed: "HUMAN" }
+    },
+    hint: "Look for hyper-literal robotic reasoning like 'golden crispy potato batons' and 'caloric recalibration'.",
+    tell: "Response B is AI: Classic hyper-literal robotic excuse without human self-deprecation.",
+    provenance: "Response B generated by GPT-4; Responses A & C by eboard writers.",
+    isPractice: true
+  }
+];
+
 const ClientScoringEngine = {
   ledger: [],
   submissions: new Map(),
@@ -488,6 +584,8 @@ class ClientGameManager {
   constructor(bus) {
     this.bus = bus;
     this.pack = CLIENT_COMPETITION_PACK;
+    this.practiceSuite = PRACTICE_SUITE;
+    this.practiceIndex = 0;
     this.session = null;
     this.players = new Map();
     this.initSession();
@@ -507,7 +605,7 @@ class ClientGameManager {
       audioReplayed: false,
       revision: 1,
       structuredRounds,
-      practiceQuestion: this.pack.practiceQuestion
+      practiceQuestion: this.practiceSuite[0]
     };
     if (this.bus) {
       this.bus.setupHostP2P(pin, this);
@@ -516,9 +614,9 @@ class ClientGameManager {
 
   getActiveQuestion() {
     if (!this.session) return null;
-    const { status, currentRound, currentQuestionIndex, structuredRounds, practiceQuestion } = this.session;
+    const { status, currentRound, currentQuestionIndex, structuredRounds } = this.session;
     if (status === 'practice_active' || status === 'practice_reveal') {
-      return practiceQuestion;
+      return this.practiceSuite[this.practiceIndex] || this.practiceSuite[0];
     }
     if (currentRound >= 1 && currentRound <= 3) {
       return structuredRounds[currentRound - 1]?.questions[currentQuestionIndex] || null;
@@ -557,10 +655,27 @@ class ClientGameManager {
     this.broadcastState();
   }
 
-  launchPracticeQuestion() {
+  launchPracticeQuestion(idx = 0) {
+    this.practiceIndex = Math.min(Math.max(0, idx), this.practiceSuite.length - 1);
     this.session.status = 'practice_active';
     this.session.currentRound = 0;
     this.session.deadlineMs = Date.now() + 30000;
+    this.session.revision++;
+    this.broadcastState();
+  }
+
+  nextPracticeQuestion() {
+    if (this.practiceIndex + 1 < this.practiceSuite.length) {
+      this.practiceIndex++;
+      this.launchPracticeQuestion(this.practiceIndex);
+    } else {
+      // Completed all practice questions: return to waiting room!
+      this.exitPractice();
+    }
+  }
+
+  exitPractice() {
+    this.session.status = 'lobby';
     this.session.revision++;
     this.broadcastState();
   }
@@ -569,6 +684,16 @@ class ClientGameManager {
     this.session.status = 'practice_reveal';
     this.session.revision++;
     this.broadcastState();
+  }
+
+  startQuickGame() {
+    this.session.status = 'countdown';
+    this.session.currentRound = 1;
+    this.session.currentQuestionIndex = 0;
+    this.session.deadlineMs = Date.now() + 3000;
+    this.session.revision++;
+    this.broadcastState();
+    setTimeout(() => this.launchCurrentQuestion(), 3000);
   }
 
   startRoundIntro(roundNum) {
@@ -700,7 +825,9 @@ class ClientGameManager {
         passageA: q.passageA || null,
         passageB: q.passageB || null,
         mediaId: q.mediaId || null,
-        isPractice: Boolean(q.isPractice)
+        isPractice: Boolean(q.isPractice),
+        practiceIndex: this.practiceIndex,
+        totalPractice: this.practiceSuite.length
       };
       if (status === 'reveal' || status === 'practice_reveal') {
         safeQ.answer = q.answer;
@@ -732,6 +859,7 @@ class ClientGameManager {
       revision,
       playerCount: this.players.size,
       question: safeQ,
+      showdownCards: q?.showdownCards || null,
       distribution,
       standings: this.getStandings()
     };
@@ -819,5 +947,6 @@ class ClientGameManager {
   }
 }
 
+window.PRACTICE_SUITE = PRACTICE_SUITE;
 window.ClientScoringEngine = ClientScoringEngine;
 window.ClientGameManager = ClientGameManager;

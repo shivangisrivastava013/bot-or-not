@@ -177,6 +177,12 @@ document.addEventListener('DOMContentLoaded', () => {
       stageAudioBox.style.display = 'none';
       stageShowdownGrid.style.display = 'none';
       stageImage.src = `./media/${q.mediaId}.png`;
+      stageImage.onerror = () => {
+        console.warn('Projector image failed to load:', stageImage.src);
+        if (!stageImage.src.includes('practice_01')) {
+          stageImage.src = './media/practice_01.png';
+        }
+      };
     } else if (q.type === 'text') {
       stageImageContainer.style.display = 'none';
       stagePassages.style.display = 'grid';

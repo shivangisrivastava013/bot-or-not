@@ -27,6 +27,7 @@ class PlayerClient {
     this.nameInput = document.getElementById('nameInput');
     this.joinBtn = document.getElementById('joinBtn');
     this.startPracticeBtn = document.getElementById('startPracticeBtn');
+    this.lobbyHostBtn = document.getElementById('lobbyHostBtn');
 
     this.welcomePlayerName = document.getElementById('welcomePlayerName');
     this.waitingXpBalance = document.getElementById('waitingXpBalance');
@@ -34,6 +35,14 @@ class PlayerClient {
     this.waitingPracticeBtn = document.getElementById('waitingPracticeBtn');
     this.playerXpBadge = document.getElementById('playerXpBadge');
     this.headerXpCount = document.getElementById('headerXpCount');
+
+    // Practice Navigation
+    this.practiceTopBar = document.getElementById('practiceTopBar');
+    this.practiceStepIndicator = document.getElementById('practiceStepIndicator');
+    this.exitPracticeBtn = document.getElementById('exitPracticeBtn');
+    this.practiceNavButtons = document.getElementById('practiceNavButtons');
+    this.nextPracticeBtn = document.getElementById('nextPracticeBtn');
+    this.finishPracticeBtn = document.getElementById('finishPracticeBtn');
 
     this.questionCategory = document.getElementById('questionCategory');
     this.questionTimer = document.getElementById('questionTimer');
@@ -84,18 +93,49 @@ class PlayerClient {
       this.joinGame(pin, name, true);
     });
 
+    if (this.lobbyHostBtn) {
+      this.lobbyHostBtn.addEventListener('click', () => {
+        const hostDrawer = document.getElementById('hostDrawer');
+        if (hostDrawer) hostDrawer.classList.add('open');
+      });
+    }
+
     if (this.waitingPracticeBtn) {
       this.waitingPracticeBtn.addEventListener('click', () => {
         if (this.socket.authoritativeEngine) {
-          this.socket.authoritativeEngine.launchPracticeQuestion();
+          this.socket.authoritativeEngine.launchPracticeQuestion(0);
         } else {
           this.socket.emit('player_join', { pin: this.roomPin || '123456', displayName: this.displayName, isPracticeOnly: true });
         }
       });
     }
 
+    if (this.exitPracticeBtn) {
+      this.exitPracticeBtn.addEventListener('click', () => {
+        this.exitPractice();
+      });
+    }
+
+    if (this.finishPracticeBtn) {
+      this.finishPracticeBtn.addEventListener('click', () => {
+        this.exitPractice();
+      });
+    }
+
+    if (this.nextPracticeBtn) {
+      this.nextPracticeBtn.addEventListener('click', () => {
+        this.nextPractice();
+      });
+    }
+
     this.buyHintBtn.addEventListener('click', () => {
-      this.showHintConfirmation();
+      const q = this.currentState?.question;
+      if (q?.isPractice) {
+        // Free instant clue in practice
+        this.purchaseHint();
+      } else {
+        this.showHintConfirmation();
+      }
     });
 
     this.cancelHintBtn.addEventListener('click', () => {
@@ -122,6 +162,27 @@ class PlayerClient {
     this.socket.on('disconnect', () => {
       this.connectionDot.classList.add('disconnected');
     });
+  }
+
+  nextPractice() {
+    if (this.socket.authoritativeEngine) {
+      this.socket.authoritativeEngine.nextPracticeQuestion();
+    } else {
+      this.socket.emit('next_practice', {});
+    }
+  }
+
+  exitPractice() {
+    if (this.socket.authoritativeEngine) {
+      this.socket.authoritativeEngine.exitPractice();
+    } else {
+      this.socket.emit('exit_practice', {});
+    }
+    if (this.playerId) {
+      this.showScreen(this.waitingScreen);
+    } else {
+      this.showScreen(this.lobbyScreen);
+    }
   }
 
   checkExistingSession() {
@@ -243,22 +304,49 @@ class PlayerClient {
     const q = state.question;
     const player = state.player || {};
     const status = state.status;
+    const isPractice = Boolean(q?.isPractice || status === 'practice_active' || status === 'practice_reveal');
 
     if (!q) return;
 
-    // 1. Meta & Timer
-    this.questionCategory.textContent = q.isPractice ? 'PRACTICE QUESTION' : `ROUND ${state.currentRound}: ${q.title || ''}`;
+    // 1. Meta, Practice Top Bar & Timer
+    if (this.practiceTopBar) {
+      if (isPractice) {
+        this.practiceTopBar.style.display = 'flex';
+        const cur = (q.practiceIndex !== undefined ? q.practiceIndex : 0) + 1;
+        const tot = q.totalPractice || 6;
+        this.practiceStepIndicator.textContent = `PRACTICE QUESTION (${cur} of ${tot}) · UNSCORED`;
+        this.questionTimer.style.display = 'none';
+      } else {
+        this.practiceTopBar.style.display = 'none';
+        this.questionTimer.style.display = 'inline-block';
+      }
+    }
+
+    this.questionCategory.textContent = isPractice ? (q.title || 'PRACTICE QUESTION') : `ROUND ${state.currentRound}: ${q.title || ''}`;
     this.questionPrompt.textContent = q.prompt || 'Your call: Human or AI?';
 
-    this.startCountdown(state.deadlineMs, state.isPaused, state.pausedRemainingMs);
+    if (!isPractice) {
+      this.startCountdown(state.deadlineMs, state.isPaused, state.pausedRemainingMs);
+    } else {
+      if (this.timerInterval) clearInterval(this.timerInterval);
+      this.questionTimer.textContent = 'Untimed';
+    }
 
-    // 2. Media rendering (Zero-leak authenticated media endpoint)
+    // 2. Media rendering with robust relative path and fallback
     if (q.type === 'image' && q.mediaId) {
       this.mediaContainer.style.display = 'flex';
       this.audioListenBox.style.display = 'none';
       this.passagesContainer.style.display = 'none';
       this.showdownContainer.style.display = 'none';
-      this.questionImage.src = `/api/media/${q.mediaId}`;
+      
+      const targetSrc = `./media/${q.mediaId}.png`;
+      this.questionImage.src = targetSrc;
+      this.questionImage.onerror = () => {
+        console.warn('Image load failed for:', targetSrc);
+        if (!this.questionImage.src.includes('practice_01')) {
+          this.questionImage.src = './media/practice_01.png';
+        }
+      };
     } else if (q.type === 'audio') {
       this.mediaContainer.style.display = 'none';
       this.audioListenBox.style.display = 'flex';
@@ -271,12 +359,12 @@ class PlayerClient {
       this.showdownContainer.style.display = 'none';
       this.passageAText.textContent = q.passageA || '';
       this.passageBText.textContent = q.passageB || '';
-    } else if (status === 'showdown_voting' || status === 'showdown_reveal') {
+    } else if (status === 'showdown_voting' || status === 'showdown_reveal' || (isPractice && q.type === 'showdown')) {
       this.mediaContainer.style.display = 'none';
       this.audioListenBox.style.display = 'none';
       this.passagesContainer.style.display = 'none';
       this.showdownContainer.style.display = 'flex';
-      const cards = state.showdownCards || {};
+      const cards = q.showdownCards || state.showdownCards || {};
       this.responseAText.textContent = cards['Response A']?.text || '';
       this.responseBText.textContent = cards['Response B']?.text || '';
       this.responseCText.textContent = cards['Response C']?.text || '';
@@ -288,22 +376,28 @@ class PlayerClient {
     }
 
     // 3. Hint Section
-    if (state.currentRound === 4 || status === 'reveal' || status === 'practice_reveal') {
+    if ((state.currentRound === 4 && !isPractice) || status === 'reveal' || status === 'practice_reveal') {
       this.hintSection.style.display = 'none';
     } else {
       this.hintSection.style.display = 'block';
       if (player.hasHint) {
         this.buyHintBtn.style.display = 'none';
         this.hintContentBox.style.display = 'block';
-        this.hintTextDisplay.textContent = player.hintText || 'Forensic clue unlocked.';
+        this.hintTextDisplay.textContent = player.hintText || q.hint || 'Forensic clue unlocked.';
       } else {
         this.buyHintBtn.style.display = 'block';
         this.hintContentBox.style.display = 'none';
-        this.buyHintBtn.disabled = player.hasSubmitted || (player.balance < 25 && !q.isPractice);
+        if (isPractice) {
+          this.buyHintBtn.textContent = '💡 View Practice Forensic Clue (Free)';
+          this.buyHintBtn.disabled = false;
+        } else {
+          this.buyHintBtn.textContent = '🔍 Unlock Forensic Hint (−25 XP)';
+          this.buyHintBtn.disabled = player.hasSubmitted || (player.balance < 25);
+        }
       }
     }
 
-    // 4. Choices Grid (Human and AI choices share exact same visual treatment)
+    // 4. Choices Grid (Equal visual treatment for Human and AI)
     this.choicesGrid.innerHTML = '';
     const options = q.options || ['Photographed', 'AI-generated'];
     const isLocked = player.hasSubmitted || status === 'locked' || status === 'reveal' || status === 'practice_reveal' || status === 'audio_playback';
@@ -339,16 +433,22 @@ class PlayerClient {
       this.lockConfirmationBanner.style.display = 'none';
     }
 
-    // 6. Reveal card
+    // 6. Reveal card & Practice Navigation Flow
     if (status === 'reveal' || status === 'practice_reveal' || status === 'showdown_reveal') {
       this.revealResultCard.style.display = 'block';
       const res = player.result;
 
       if (res) {
         this.revealResultCard.className = `result-card ${res.isCorrect ? 'correct' : 'incorrect'}`;
-        this.resultHeadline.textContent = res.isCorrect ? 'Correct! +100 XP' : 'Incorrect (0 XP)';
-        this.resultHeadline.style.color = res.isCorrect ? 'var(--accent-green)' : 'var(--accent-red)';
-        this.resultStats.textContent = `Balance: ${res.balance} XP · Rank: ${res.rank} of ${res.totalPlayers}`;
+        if (isPractice) {
+          this.resultHeadline.textContent = res.isCorrect ? '🎉 Correct! (Practice · Unscored)' : 'Nice try! (Practice · Unscored)';
+          this.resultHeadline.style.color = res.isCorrect ? 'var(--accent-green)' : 'var(--accent-gold)';
+          this.resultStats.textContent = 'Practice never affects your competition XP balance.';
+        } else {
+          this.resultHeadline.textContent = res.isCorrect ? 'Correct! +100 XP' : 'Incorrect (0 XP)';
+          this.resultHeadline.style.color = res.isCorrect ? 'var(--accent-green)' : 'var(--accent-red)';
+          this.resultStats.textContent = `Balance: ${res.balance} XP · Rank: ${res.rank} of ${res.totalPlayers}`;
+        }
       } else {
         this.revealResultCard.className = 'result-card';
         this.resultHeadline.textContent = `Correct: ${q.answer}`;
@@ -356,8 +456,32 @@ class PlayerClient {
 
       this.resultTellText.textContent = q.tell || 'Answer revealed.';
       this.resultProvenance.textContent = q.provenance ? `Provenance: ${q.provenance}` : '';
+
+      // Practice Next / Finish Buttons
+      if (this.practiceNavButtons) {
+        if (isPractice) {
+          this.practiceNavButtons.style.display = 'flex';
+          const cur = (q.practiceIndex !== undefined ? q.practiceIndex : 0) + 1;
+          const tot = q.totalPractice || 6;
+          if (cur < tot) {
+            this.nextPracticeBtn.style.display = 'block';
+            this.nextPracticeBtn.textContent = `Next Practice Question → (Question ${cur + 1} of ${tot})`;
+            this.finishPracticeBtn.style.display = 'block';
+            this.finishPracticeBtn.textContent = '← Return to Main Game';
+          } else {
+            this.nextPracticeBtn.style.display = 'block';
+            this.nextPracticeBtn.textContent = '✓ Finish Practice & Return to Main Game';
+            this.finishPracticeBtn.style.display = 'none';
+          }
+        } else {
+          this.practiceNavButtons.style.display = 'none';
+        }
+      }
     } else {
       this.revealResultCard.style.display = 'none';
+      if (this.practiceNavButtons) {
+        this.practiceNavButtons.style.display = 'none';
+      }
     }
   }
 
@@ -366,10 +490,11 @@ class PlayerClient {
     const isPractice = this.currentState?.question?.isPractice;
 
     if (isPractice) {
-      this.hintConfirmText.textContent = 'This is an unscored practice question. The hint is free!';
-    } else {
-      this.hintConfirmText.textContent = `Spend 25 XP on a hint? Your balance will change from ${currentBalance} XP to ${currentBalance - 25} XP.`;
+      this.purchaseHint();
+      return;
     }
+
+    this.hintConfirmText.textContent = `Spend 25 XP on a hint? Your balance will change from ${currentBalance} XP to ${currentBalance - 25} XP.`;
     this.hintConfirmModal.classList.add('open');
   }
 
@@ -387,12 +512,14 @@ class PlayerClient {
         alert(res.error || 'Failed to purchase hint.');
         return;
       }
-      this.buyHintBtn.style.display = 'none';
-      this.hintContentBox.style.display = 'block';
-      this.hintTextDisplay.textContent = res.hintText || q.hint || 'Examine shadows and edges carefully.';
-      if (res.balance !== undefined) {
+
+      if (res.balance !== undefined && !q.isPractice) {
         this.updateHeaderXp(res.balance);
       }
+
+      this.buyHintBtn.style.display = 'none';
+      this.hintContentBox.style.display = 'block';
+      this.hintTextDisplay.textContent = res.hintText || q.hint || 'Forensic clue unlocked.';
     });
   }
 
@@ -411,7 +538,7 @@ class PlayerClient {
       this.lockConfirmationBanner.style.display = 'flex';
       this.lockedAnswerText.textContent = `Choice recorded: ${chosenOption}. Locked in!`;
 
-      // Disable choice buttons
+      // Disable choice buttons and mark selected
       const buttons = this.choicesGrid.querySelectorAll('.choice-btn');
       buttons.forEach(b => {
         b.disabled = true;
@@ -427,55 +554,54 @@ class PlayerClient {
     }
 
     if (!deadlineMs && !isPaused) {
-      this.questionTimer.textContent = 'Listen';
-      this.questionTimer.classList.remove('urgent');
+      this.questionTimer.textContent = '';
       return;
     }
 
-    const updateDisplay = () => {
-      let remainingMs = 0;
+    const updateTimer = () => {
+      let remainingSec = 0;
       if (isPaused) {
-        remainingMs = pausedRemainingMs || 0;
+        remainingSec = Math.ceil(pausedRemainingMs / 1000);
       } else {
-        const now = Date.now() + this.clockOffset;
-        remainingMs = Math.max(0, deadlineMs - now);
+        const remainingMs = deadlineMs - (Date.now() + this.clockOffset);
+        remainingSec = Math.max(0, Math.ceil(remainingMs / 1000));
       }
 
-      const seconds = Math.ceil(remainingMs / 1000);
-      this.questionTimer.textContent = `${seconds}s`;
+      this.questionTimer.textContent = `${remainingSec}s`;
 
-      if (seconds <= 5) {
-        this.questionTimer.classList.add('urgent');
+      if (remainingSec <= 5 && remainingSec > 0) {
+        this.questionTimer.style.borderColor = 'var(--accent-red)';
+        this.questionTimer.style.color = 'var(--accent-red)';
       } else {
-        this.questionTimer.classList.remove('urgent');
+        this.questionTimer.style.borderColor = 'var(--accent-gold)';
+        this.questionTimer.style.color = 'var(--accent-gold)';
       }
 
-      if (remainingMs <= 0 && !isPaused) {
+      if (remainingSec === 0 && !isPaused) {
         clearInterval(this.timerInterval);
         this.timerInterval = null;
-        this.questionTimer.textContent = '0s';
       }
     };
 
-    updateDisplay();
+    updateTimer();
     if (!isPaused) {
-      this.timerInterval = setInterval(updateDisplay, 250);
+      this.timerInterval = setInterval(updateTimer, 500);
     }
   }
 
   renderStandings(standings) {
     this.standingsTableBody.innerHTML = '';
-    standings.forEach(item => {
-      const tr = document.createElement('tr');
-      const isMe = (item.playerId === this.playerId);
-      if (isMe) tr.style.backgroundColor = 'rgba(255, 181, 71, 0.12)';
-
-      tr.innerHTML = `
-        <td class="rank-col">#${item.rank}</td>
-        <td style="font-weight: ${isMe ? '700' : '500'};">${item.displayName}${isMe ? ' (You)' : ''}</td>
-        <td style="text-align: right; font-family: var(--font-mono); font-weight: 700; color: var(--accent-gold);">${item.balance}</td>
+    standings.forEach(s => {
+      const row = document.createElement('tr');
+      if (s.playerId === this.playerId) {
+        row.classList.add('highlight-me');
+      }
+      row.innerHTML = `
+        <td class="rank-col">${s.rank}</td>
+        <td>${s.displayName}${s.playerId === this.playerId ? ' (You)' : ''}</td>
+        <td style="text-align: right; font-family: var(--font-mono); font-weight: 700;">${s.balance} XP</td>
       `;
-      this.standingsTableBody.appendChild(tr);
+      this.standingsTableBody.appendChild(row);
     });
   }
 }
