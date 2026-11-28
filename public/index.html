@@ -115,11 +115,51 @@
           <img id="questionImage" src="./media/practice_01.png" alt="Competition media subject">
         </div>
 
-        <!-- Audio Indicator -->
-        <div id="audioListenBox" class="media-container" style="display: none; flex-direction: column; gap: 12px; padding: 24px; text-align: center;">
-          <div style="font-size: 48px;">🎧</div>
-          <div style="font-family: var(--font-display); font-size: 18px; color: var(--accent-gold);">Listen to the Room Audio</div>
-          <p style="font-size: 14px; color: var(--text-muted); max-width: 320px;">The audio clip is playing on the main stage speaker. Voting will open immediately after playback completes.</p>
+        <!-- Interactive Player-Side Audio Station -->
+        <div id="audioListenBox" class="player-audio-card" style="display: none;">
+          <div class="audio-header-pill">
+            <span>🎧</span> <span>Personal Device Audio</span>
+          </div>
+          <div id="playerAudioSubject" class="audio-subject-text">Listening to Audio Clip...</div>
+          <p class="audio-instruction-text">Tap Play to listen on your device with headphones or speaker. Inspect vocal inflections, breathing pauses, and acoustic resonance.</p>
+          
+          <!-- Equalizer Visualizer Bars -->
+          <div id="audioWaveformVisualizer" class="waveform-container">
+            <div class="waveform-bar"></div>
+            <div class="waveform-bar"></div>
+            <div class="waveform-bar"></div>
+            <div class="waveform-bar"></div>
+            <div class="waveform-bar"></div>
+            <div class="waveform-bar"></div>
+            <div class="waveform-bar"></div>
+            <div class="waveform-bar"></div>
+            <div class="waveform-bar"></div>
+            <div class="waveform-bar"></div>
+            <div class="waveform-bar"></div>
+            <div class="waveform-bar"></div>
+          </div>
+
+          <!-- Progress Track -->
+          <div class="audio-progress-bar-wrap">
+            <div class="audio-progress-track">
+              <div id="audioProgressFill" class="audio-progress-fill"></div>
+            </div>
+            <div id="audioTimeDisplay" class="audio-time-label">0:00 / 0:15</div>
+          </div>
+
+          <!-- Controls: Big Play Button & Replay -->
+          <div class="audio-controls-row">
+            <button id="playerAudioPlayBtn" class="audio-play-btn" type="button">
+              <span id="playerAudioPlayIcon">▶</span>
+              <span id="playerAudioPlayText">Play Audio</span>
+            </button>
+            <button id="playerAudioReplayBtn" class="audio-replay-btn" type="button" title="Restart Audio">
+              ↺
+            </button>
+          </div>
+
+          <!-- Hidden Audio Element -->
+          <audio id="playerAudioElement" playsinline preload="auto"></audio>
         </div>
 
         <!-- Text Passages (Round 2) -->

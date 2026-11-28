@@ -51,6 +51,15 @@ class PlayerClient {
     this.mediaContainer = document.getElementById('mediaContainer');
     this.questionImage = document.getElementById('questionImage');
     this.audioListenBox = document.getElementById('audioListenBox');
+    this.playerAudioSubject = document.getElementById('playerAudioSubject');
+    this.audioWaveformVisualizer = document.getElementById('audioWaveformVisualizer');
+    this.audioProgressFill = document.getElementById('audioProgressFill');
+    this.audioTimeDisplay = document.getElementById('audioTimeDisplay');
+    this.playerAudioPlayBtn = document.getElementById('playerAudioPlayBtn');
+    this.playerAudioPlayIcon = document.getElementById('playerAudioPlayIcon');
+    this.playerAudioPlayText = document.getElementById('playerAudioPlayText');
+    this.playerAudioReplayBtn = document.getElementById('playerAudioReplayBtn');
+    this.playerAudioElement = document.getElementById('playerAudioElement');
     this.passagesContainer = document.getElementById('passagesContainer');
     this.passageAText = document.getElementById('passageAText');
     this.passageBText = document.getElementById('passageBText');
@@ -157,6 +166,64 @@ class PlayerClient {
       this.purchaseHint();
     });
 
+    // Tactile Player-Side Audio Controls
+    if (this.playerAudioElement) {
+      this.playerAudioElement.addEventListener('timeupdate', () => {
+        if (!this.playerAudioElement.duration) return;
+        const cur = this.playerAudioElement.currentTime;
+        const dur = this.playerAudioElement.duration;
+        const pct = Math.min(100, Math.max(0, (cur / dur) * 100));
+        if (this.audioProgressFill) this.audioProgressFill.style.width = `${pct}%`;
+        if (this.audioTimeDisplay) {
+          const curM = Math.floor(cur / 60);
+          const curS = Math.floor(cur % 60).toString().padStart(2, '0');
+          const durM = Math.floor(dur / 60);
+          const durS = Math.floor(dur % 60).toString().padStart(2, '0');
+          this.audioTimeDisplay.textContent = `${curM}:${curS} / ${durM}:${durS}`;
+        }
+      });
+
+      this.playerAudioElement.addEventListener('play', () => {
+        if (this.audioWaveformVisualizer) this.audioWaveformVisualizer.classList.add('is-playing');
+        if (this.playerAudioPlayBtn) this.playerAudioPlayBtn.classList.add('is-playing');
+        if (this.playerAudioPlayIcon) this.playerAudioPlayIcon.textContent = '⏸';
+        if (this.playerAudioPlayText) this.playerAudioPlayText.textContent = 'Pause Audio';
+      });
+
+      this.playerAudioElement.addEventListener('pause', () => {
+        if (this.audioWaveformVisualizer) this.audioWaveformVisualizer.classList.remove('is-playing');
+        if (this.playerAudioPlayBtn) this.playerAudioPlayBtn.classList.remove('is-playing');
+        if (this.playerAudioPlayIcon) this.playerAudioPlayIcon.textContent = '▶';
+        if (this.playerAudioPlayText) this.playerAudioPlayText.textContent = 'Play Audio';
+      });
+
+      this.playerAudioElement.addEventListener('ended', () => {
+        if (this.audioWaveformVisualizer) this.audioWaveformVisualizer.classList.remove('is-playing');
+        if (this.playerAudioPlayBtn) this.playerAudioPlayBtn.classList.remove('is-playing');
+        if (this.playerAudioPlayIcon) this.playerAudioPlayIcon.textContent = '↺';
+        if (this.playerAudioPlayText) this.playerAudioPlayText.textContent = 'Replay Clip';
+      });
+    }
+
+    if (this.playerAudioPlayBtn) {
+      this.playerAudioPlayBtn.addEventListener('click', () => {
+        if (!this.playerAudioElement) return;
+        if (this.playerAudioElement.paused) {
+          this.playerAudioElement.play().catch(e => console.warn('Audio play prevented:', e));
+        } else {
+          this.playerAudioElement.pause();
+        }
+      });
+    }
+
+    if (this.playerAudioReplayBtn) {
+      this.playerAudioReplayBtn.addEventListener('click', () => {
+        if (!this.playerAudioElement) return;
+        this.playerAudioElement.currentTime = 0;
+        this.playerAudioElement.play().catch(e => console.warn('Audio replay prevented:', e));
+      });
+    }
+
     // Socket state update
     this.socket.on('player_state_update', (state) => {
       this.handleStateUpdate(state);
@@ -260,6 +327,9 @@ class PlayerClient {
   }
 
   showScreen(screen) {
+    if (this.playerAudioElement && !this.playerAudioElement.paused && screen !== this.questionScreen) {
+      this.playerAudioElement.pause();
+    }
     this.lobbyScreen.style.display = 'none';
     this.waitingScreen.style.display = 'none';
     this.questionScreen.style.display = 'none';
@@ -362,7 +432,27 @@ class PlayerClient {
       this.audioListenBox.style.display = 'flex';
       this.passagesContainer.style.display = 'none';
       this.showdownContainer.style.display = 'none';
+
+      if (this.playerAudioSubject) {
+        this.playerAudioSubject.textContent = q.subject || 'Inspecting Audio Cadence & Voice';
+      }
+
+      const audioSrc = `./media/${q.mediaId}.mp3`;
+      if (this.playerAudioElement && this.playerAudioElement.dataset.currentMedia !== q.mediaId) {
+        this.playerAudioElement.src = audioSrc;
+        this.playerAudioElement.dataset.currentMedia = q.mediaId;
+        this.playerAudioElement.currentTime = 0;
+        if (this.audioProgressFill) this.audioProgressFill.style.width = '0%';
+        if (this.audioTimeDisplay) this.audioTimeDisplay.textContent = '0:00 / 0:15';
+        if (this.playerAudioPlayIcon) this.playerAudioPlayIcon.textContent = '▶';
+        if (this.playerAudioPlayText) this.playerAudioPlayText.textContent = 'Play Audio';
+        if (this.playerAudioPlayBtn) this.playerAudioPlayBtn.classList.remove('is-playing');
+        if (this.audioWaveformVisualizer) this.audioWaveformVisualizer.classList.remove('is-playing');
+      }
     } else if (q.type === 'text') {
+      if (this.playerAudioElement && !this.playerAudioElement.paused) {
+        this.playerAudioElement.pause();
+      }
       this.mediaContainer.style.display = 'none';
       this.audioListenBox.style.display = 'none';
       this.passagesContainer.style.display = 'flex';
@@ -370,6 +460,9 @@ class PlayerClient {
       this.passageAText.textContent = q.passageA || '';
       this.passageBText.textContent = q.passageB || '';
     } else if (status === 'showdown_voting' || status === 'showdown_reveal' || (isPractice && q.type === 'showdown')) {
+      if (this.playerAudioElement && !this.playerAudioElement.paused) {
+        this.playerAudioElement.pause();
+      }
       this.mediaContainer.style.display = 'none';
       this.audioListenBox.style.display = 'none';
       this.passagesContainer.style.display = 'none';
@@ -379,10 +472,18 @@ class PlayerClient {
       this.responseBText.textContent = cards['Response B']?.text || '';
       this.responseCText.textContent = cards['Response C']?.text || '';
     } else {
+      if (this.playerAudioElement && !this.playerAudioElement.paused) {
+        this.playerAudioElement.pause();
+      }
       this.mediaContainer.style.display = 'none';
       this.audioListenBox.style.display = 'none';
       this.passagesContainer.style.display = 'none';
       this.showdownContainer.style.display = 'none';
+    }
+
+    // Stop audio on reveal
+    if ((status === 'reveal' || status === 'practice_reveal' || status === 'showdown_reveal') && this.playerAudioElement && !this.playerAudioElement.paused) {
+      this.playerAudioElement.pause();
     }
 
     // 3. Hint Section
@@ -410,7 +511,7 @@ class PlayerClient {
     // 4. Choices Grid (Equal visual treatment for Human and AI)
     this.choicesGrid.innerHTML = '';
     const options = q.options || ['Photographed', 'AI-generated'];
-    const isLocked = player.hasSubmitted || status === 'locked' || status === 'reveal' || status === 'practice_reveal' || status === 'audio_playback';
+    const isLocked = player.hasSubmitted || status === 'locked' || status === 'reveal' || status === 'practice_reveal';
 
     options.forEach(opt => {
       const btn = document.createElement('button');
@@ -437,9 +538,6 @@ class PlayerClient {
     if (player.hasSubmitted) {
       this.lockConfirmationBanner.style.display = 'flex';
       this.lockedAnswerText.textContent = `Choice recorded: ${player.submittedOption}. Locked in!`;
-    } else if (status === 'audio_playback') {
-      this.lockConfirmationBanner.style.display = 'flex';
-      this.lockedAnswerText.textContent = 'Listening to audio... Voting opens after playback.';
     } else {
       this.lockConfirmationBanner.style.display = 'none';
     }

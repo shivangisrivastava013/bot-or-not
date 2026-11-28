@@ -327,26 +327,17 @@ class GameManager {
     this.session.isPaused = false;
     this.session.audioReplayed = false;
 
-    if (currentRound === 3 && question.type === 'audio') {
-      // Round 3 Audio playback flow: projector plays clip first, phones are locked
-      this.session.status = 'audio_playback';
-      this.session.deadlineMs = 0; // Voting not open yet
-      this.session.revision++;
-      this.broadcastState();
-      // Audio playback will complete via projector reporting playbackFinished OR host triggering openVoting
-    } else {
-      // Standard Round 1 or Round 2 question
-      const durationSec = round.timeLimitSeconds || 30;
-      this.session.status = 'question_active';
-      this.session.deadlineMs = Date.now() + durationSec * 1000;
-      this.session.revision++;
+    // Standard question flow (audio is played directly on participant devices)
+    const durationSec = round.timeLimitSeconds || 30;
+    this.session.status = 'question_active';
+    this.session.deadlineMs = Date.now() + durationSec * 1000;
+    this.session.revision++;
 
-      this.timerHandle = setTimeout(() => {
-        this.lockSubmissions();
-      }, durationSec * 1000);
+    this.timerHandle = setTimeout(() => {
+      this.lockSubmissions();
+    }, durationSec * 1000);
 
-      this.broadcastState();
-    }
+    this.broadcastState();
   }
 
   openAudioVotingPeriod() {

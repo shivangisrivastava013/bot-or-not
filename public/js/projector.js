@@ -198,9 +198,12 @@ document.addEventListener('DOMContentLoaded', () => {
       stageAudioBox.style.display = 'flex';
       stageShowdownGrid.style.display = 'none';
 
-      if (status === 'audio_playback' && q.mediaId) {
-        roomAudioPlayer.src = `./media/${q.mediaId}.mp3`;
-        roomAudioPlayer.play().catch(e => console.warn('Autoplay prevented:', e));
+      const stageAudioSubject = document.getElementById('stageAudioSubject');
+      if (stageAudioSubject) {
+        stageAudioSubject.textContent = q.subject || 'Inspecting Audio Cadence & Acoustic Provenance';
+      }
+      if (roomAudioPlayer && !roomAudioPlayer.paused) {
+        roomAudioPlayer.pause();
       }
     } else if (status === 'showdown_voting' || status === 'showdown_reveal') {
       stageImageContainer.style.display = 'none';
