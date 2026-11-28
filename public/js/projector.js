@@ -150,10 +150,12 @@ document.addEventListener('DOMContentLoaded', () => {
   function runCountdownAnimation() {
     let count = 3;
     countdownNumber.textContent = count;
+    if (window.soundFX) window.soundFX.playTick();
     const interval = setInterval(() => {
       count--;
       if (count > 0) {
         countdownNumber.textContent = count;
+        if (window.soundFX) window.soundFX.playTick();
       } else {
         clearInterval(interval);
       }
@@ -239,8 +241,17 @@ document.addEventListener('DOMContentLoaded', () => {
       stageVerdictText.textContent = q.answer || 'REVEALED';
       stageTellText.textContent = q.tell || '';
       stageProvenanceText.textContent = q.provenance ? `Provenance: ${q.provenance}` : '';
+
+      if (stageQuestion.dataset.lastReveal !== (q.id + '_' + status)) {
+        stageQuestion.dataset.lastReveal = q.id + '_' + status;
+        if (window.soundFX) window.soundFX.playCorrect();
+        if (window.confettiFX) window.confettiFX.launch();
+      }
     } else {
       stageVerdictBox.style.display = 'none';
+      if (status === 'question_active' || status === 'practice_active') {
+        stageQuestion.dataset.lastReveal = '';
+      }
     }
   }
 

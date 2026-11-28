@@ -28,6 +28,7 @@ class PlayerClient {
     this.joinBtn = document.getElementById('joinBtn');
     this.startPracticeBtn = document.getElementById('startPracticeBtn');
     this.lobbyHostBtn = document.getElementById('lobbyHostBtn');
+    this.soundToggleBtn = document.getElementById('soundToggleBtn');
 
     this.welcomePlayerName = document.getElementById('welcomePlayerName');
     this.waitingXpBalance = document.getElementById('waitingXpBalance');
@@ -97,6 +98,15 @@ class PlayerClient {
       this.lobbyHostBtn.addEventListener('click', () => {
         const hostDrawer = document.getElementById('hostDrawer');
         if (hostDrawer) hostDrawer.classList.add('open');
+      });
+    }
+
+    if (this.soundToggleBtn) {
+      this.soundToggleBtn.addEventListener('click', () => {
+        if (window.soundFX) {
+          const on = window.soundFX.toggle();
+          this.soundToggleBtn.textContent = on ? '🔊' : '🔇';
+        }
       });
     }
 
@@ -415,6 +425,7 @@ class PlayerClient {
         btn.disabled = true;
       } else {
         btn.addEventListener('click', () => {
+          if (window.soundFX) window.soundFX.playTap();
           this.submitAnswer(q.id, opt);
         });
       }
@@ -448,6 +459,16 @@ class PlayerClient {
           this.resultHeadline.textContent = res.isCorrect ? 'Correct! +100 XP' : 'Incorrect (0 XP)';
           this.resultHeadline.style.color = res.isCorrect ? 'var(--accent-green)' : 'var(--accent-red)';
           this.resultStats.textContent = `Balance: ${res.balance} XP · Rank: ${res.rank} of ${res.totalPlayers}`;
+        }
+
+        if (this.lastPlayedReveal !== (q.id + '_' + status)) {
+          this.lastPlayedReveal = q.id + '_' + status;
+          if (res.isCorrect) {
+            if (window.soundFX) window.soundFX.playCorrect();
+            if (window.confettiFX) window.confettiFX.launch();
+          } else {
+            if (window.soundFX) window.soundFX.playIncorrect();
+          }
         }
       } else {
         this.revealResultCard.className = 'result-card';
@@ -520,6 +541,7 @@ class PlayerClient {
       this.buyHintBtn.style.display = 'none';
       this.hintContentBox.style.display = 'block';
       this.hintTextDisplay.textContent = res.hintText || q.hint || 'Forensic clue unlocked.';
+      if (window.soundFX) window.soundFX.playClue();
     });
   }
 
@@ -537,6 +559,7 @@ class PlayerClient {
       }
       this.lockConfirmationBanner.style.display = 'flex';
       this.lockedAnswerText.textContent = `Choice recorded: ${chosenOption}. Locked in!`;
+      if (window.soundFX) window.soundFX.playLock();
 
       // Disable choice buttons and mark selected
       const buttons = this.choicesGrid.querySelectorAll('.choice-btn');
@@ -572,9 +595,15 @@ class PlayerClient {
       if (remainingSec <= 5 && remainingSec > 0) {
         this.questionTimer.style.borderColor = 'var(--accent-red)';
         this.questionTimer.style.color = 'var(--accent-red)';
+        this.questionTimer.classList.add('urgent');
+        if (this.lastTickedSec !== remainingSec) {
+          this.lastTickedSec = remainingSec;
+          if (window.soundFX) window.soundFX.playTick();
+        }
       } else {
         this.questionTimer.style.borderColor = 'var(--accent-gold)';
         this.questionTimer.style.color = 'var(--accent-gold)';
+        this.questionTimer.classList.remove('urgent');
       }
 
       if (remainingSec === 0 && !isPaused) {
