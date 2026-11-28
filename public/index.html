@@ -17,6 +17,7 @@
   <header class="app-header">
     <div class="brand-wrapper">
       <img src="./branding/gwics-logo.png" alt="GWiCS Logo" class="gwics-logo-img">
+      <img src="./branding/njit-logo.png" alt="NJIT Logo" class="njit-logo-img" style="height: 20px; object-fit: contain; margin-left: 6px;">
       <span class="brand-title">BOT <span class="gold">OR</span> <span class="cyan">NOT?</span></span>
     </div>
     <div class="header-status">
@@ -35,7 +36,10 @@
     <!-- Screen 1: Lobby / Join Form -->
     <section id="lobbyScreen" class="screen-view">
       <div class="hero-card">
-        <img src="./branding/gwics-logo.png" alt="GWiCS Logo" class="hero-logo">
+        <div style="display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 12px;">
+          <img src="./branding/gwics-logo.png" alt="GWiCS Logo" class="hero-logo" style="margin: 0;">
+          <img src="./branding/njit-logo.png" alt="NJIT Logo" style="height: 38px; object-fit: contain;">
+        </div>
         <h1 class="brand-title" style="font-size: 28px; margin-bottom: 6px;">BOT <span class="gold">OR</span> <span class="cyan">NOT?</span></h1>
         <p class="hero-tagline">Human instincts. Machine imagination. Your call.<br><span style="display: inline-block; margin-top: 6px; font-family: var(--font-mono); font-size: 13px; color: var(--accent-gold);">ROOM PIN: <strong>123456</strong></span></p>
       </div>
@@ -85,10 +89,17 @@
         <div style="margin-top: 30px; font-size: 13px; color: var(--text-dim);" id="waitingConnectionStatus">
           Connected to room PIN: <strong id="waitingRoomPin" style="color: var(--text-main);">-</strong>
         </div>
-        <div style="margin-top: 24px;">
+        <div id="waitingPracticeContainer" style="margin-top: 24px;">
           <button id="waitingPracticeBtn" class="btn btn-secondary" style="max-width: 280px; margin: 0 auto; font-size: 14px;">
             🎯 Play Practice Questions (6 Total)
           </button>
+        </div>
+
+        <!-- Inter-round Lore / Historical Backstory Card -->
+        <div id="roundLoreCard" class="passage-card" style="display: none; border-color: var(--accent-gold); background: rgba(255, 181, 71, 0.08); margin-top: 24px; text-align: left;">
+          <span id="roundLoreTag" class="passage-tag" style="color: var(--accent-gold);">ROUND 1: REALITY CHECK</span>
+          <h3 id="roundLoreTitle" style="margin: 8px 0; color: #fff; font-size: 17px; font-weight: 700;">Historical Context</h3>
+          <p id="roundLoreText" style="font-size: 14px; color: var(--text-soft); line-height: 1.5;"></p>
         </div>
       </div>
     </section>
@@ -165,11 +176,11 @@
         <!-- Text Passages (Round 2) -->
         <div id="passagesContainer" class="passages-grid" style="display: none;">
           <div class="passage-card">
-            <span class="passage-tag">PASSAGE A</span>
+            <span class="passage-tag">PASSAGE 1</span>
             <p id="passageAText"></p>
           </div>
           <div class="passage-card">
-            <span class="passage-tag">PASSAGE B</span>
+            <span class="passage-tag">PASSAGE 2</span>
             <p id="passageBText"></p>
           </div>
         </div>
@@ -187,6 +198,24 @@
           <div class="passage-card">
             <span class="passage-tag">RESPONSE C</span>
             <p id="responseCText"></p>
+          </div>
+        </div>
+
+        <!-- Live Creative Challenge Writing Box (Round 4 · Unscored Fun Finale) -->
+        <div id="creativeWritingContainer" style="display: none; margin-bottom: 20px;">
+          <div class="card" style="border: 1px solid var(--accent-cyan); background: rgba(0, 229, 255, 0.05); padding: 18px; border-radius: var(--radius-md); text-align: left;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+              <span class="badge" style="background: rgba(0, 229, 255, 0.15); color: var(--accent-cyan); font-weight: 700; font-size: 11px; letter-spacing: 0.05em; padding: 4px 10px; border-radius: var(--radius-pill);">LIVE CREATIVE CHALLENGE (UNSCORED)</span>
+              <span id="creativeWordCounter" style="font-size: 13px; font-weight: 600; color: var(--text-soft);">0 / 60 words</span>
+            </div>
+            <p id="creativePromptText" style="font-size: 15px; margin-bottom: 12px; font-weight: 500; color: #fff;">Write an apology from a campus robot caught stealing everyone's fries. Maximum 60 words. Include an excuse, an apology, and a promise to change.</p>
+            <textarea id="creativeResponseInput" rows="4" placeholder="Type your apology here (maximum 60 words)..." style="width: 100%; box-sizing: border-box; background: #0c0e14; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: #fff; padding: 12px; font-family: inherit; font-size: 14px; resize: vertical; margin-bottom: 12px; outline: none;"></textarea>
+            <button id="submitCreativeResponseBtn" class="btn btn-primary" style="width: 100%; padding: 12px; font-weight: 700;">
+              🚀 Lock In Submission
+            </button>
+            <div id="creativeSubmittedNotice" style="display: none; text-align: center; color: var(--accent-cyan); font-weight: 600; margin-top: 10px; font-size: 14px;">
+              ✅ Response locked in! The host will select entries for room voting.
+            </div>
           </div>
         </div>
 

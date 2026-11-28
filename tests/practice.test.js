@@ -39,8 +39,8 @@ test('Audio track integrity check: All round 3 audio files exist in media and pu
   const mediaDir = path.join(__dirname, '../media');
   const pubMediaDir = path.join(__dirname, '../public/media');
 
-  for (let i = 1; i <= 6; i++) {
-    const fn = `audio_track_0${i}.mp3`;
+  for (let i = 1; i <= 12; i++) {
+    const fn = i < 10 ? `audio_track_0${i}.mp3` : `audio_track_${i}.mp3`;
     assert.ok(fs.existsSync(path.join(mediaDir, fn)), `Missing root media file: ${fn}`);
     assert.ok(fs.existsSync(path.join(pubMediaDir, fn)), `Missing public/media file: ${fn}`);
     const size = fs.statSync(path.join(pubMediaDir, fn)).size;

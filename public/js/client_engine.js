@@ -4,7 +4,7 @@
 const CLIENT_COMPETITION_PACK = {
   "id": "official_gwics_v1",
   "name": "BOT OR NOT? \u00b7 GWiCS Championship Pack",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "author": "Graduate Women in Computing Society (GWiCS)",
   "practiceQuestion": {
     "id": "practice_01",
@@ -17,18 +17,18 @@ const CLIENT_COMPETITION_PACK = {
       "Photographed",
       "AI-generated"
     ],
-    "answer": "AI-generated",
-    "hint": "Look at the symmetry of the reflections on the glass table and check fine text.",
-    "tell": "The reflections on the glass don't match the light fixtures, and text in the background is blurred and distorted.",
-    "provenance": "Synthesized with FLUX.1 for orientation calibration.",
+    "answer": "Photographed",
+    "hint": "Inspect the mechanical pencil grip, knitted sleeve threads, and hand-drawn wireframes.",
+    "tell": "Photographed: Authentic student sketching wireframes with a mechanical pencil. Genuine skin creases on the knuckles, real knitted wool fibers and fuzz on the sleeve cuff, and real pencil graphite pressure on paper.",
+    "provenance": "Verified photograph of a student study session (GWiCS archive / Unsplash CC0).",
     "isPractice": true
   },
   "rounds": [
     {
       "roundNumber": 1,
       "title": "Reality Check",
-      "subtitle": "Six images. Can you identify their origin?",
-      "historicalContext": "Computer-made images have a long history. Artist Harold Cohen began exploring computer-generated art decades before today's image generators. His AARON project helped develop the relationship between programming and art beginning in the late 1960s.",
+      "subtitle": "Twelve images. Can you identify their origin?",
+      "historicalContext": "Computer-made images have a long history. In 1968, artist Harold Cohen began developing AARON at UC San Diego\u2014a program that autonomously generated visual artwork. Cohen explored how machine code could interact with physical artistic composition. Today, can you distinguish genuine camera captures from synthetic pixels across 12 challenges?",
       "timeLimitSeconds": 25,
       "questions": [
         {
@@ -91,8 +91,8 @@ const CLIENT_COMPETITION_PACK = {
           ],
           "answer": "Photographed",
           "hint": "Inspect the open textbook formulas, readable laptop textbook title, and handwritten margin notes.",
-          "tell": "Photographed: Genuine engineering study session—the laptop screen shows a real textbook title ('Principles of Electric Machines'), open pages feature authentic mathematical formulas and circuit diagrams, and notes contain real handwriting.",
-          "provenance": "Verified authentic photograph: 'A Student’s Reading Table in a home' (Wikimedia Commons CC-BY-SA 4.0).",
+          "tell": "Photographed: Genuine engineering study session\u2014the laptop screen shows a real textbook title ('Principles of Electric Machines'), open pages feature authentic mathematical formulas and circuit diagrams, and notes contain real handwriting.",
+          "provenance": "Verified authentic photograph: 'A Student\u2019s Reading Table in a home' (Wikimedia Commons CC-BY-SA 4.0).",
           "origin": "HUMAN"
         },
         {
@@ -124,7 +124,103 @@ const CLIENT_COMPETITION_PACK = {
           "answer": "Photographed",
           "hint": "Do not assume that an unusual angle or strange lens perspective automatically means AI.",
           "tell": "Photographed: Reality can look weirder than AI. The distorted geometric reflection is an actual architectural faceted glass curtain wall on the Freiburg University Library reflecting surrounding historic buildings.",
-          "provenance": "Verified authentic photograph: Universitätsbibliothek Freiburg faceted glass facade (Wikimedia Commons CC-BY-SA 4.0).",
+          "provenance": "Verified authentic photograph: Universit\u00e4tsbibliothek Freiburg faceted glass facade (Wikimedia Commons CC-BY-SA 4.0).",
+          "origin": "HUMAN"
+        },
+        {
+          "id": "r1_q7",
+          "subject": "Pet cat sleeping on sofa",
+          "type": "image",
+          "prompt": "Was this image photographed or generated using AI?",
+          "mediaId": "img_cat_res01",
+          "options": [
+            "Photographed",
+            "AI-generated"
+          ],
+          "answer": "AI-generated",
+          "hint": "Examine the paw pads and how the fur texture blends into the sofa fabric.",
+          "tell": "AI-generated: The cat's front paw has an extra toe pad (polydactyl AI artifact), and fur strands dissolve smoothly into the couch cushion weave.",
+          "provenance": "Midjourney v6 generation (prompt: 'candid smartphone photo of orange tabby cat sleeping on couch').",
+          "origin": "AI"
+        },
+        {
+          "id": "r1_q8",
+          "subject": "Student sketching design wireframes",
+          "type": "image",
+          "prompt": "Was this image photographed or generated using AI?",
+          "mediaId": "img_sketch_08",
+          "options": [
+            "Photographed",
+            "AI-generated"
+          ],
+          "answer": "Photographed",
+          "hint": "Examine the mechanical pencil grip pressure, knitted sleeve fibers, and hand-drawn wireframes.",
+          "tell": "Photographed: Genuine mechanical pencil grip, realistic skin knuckles, authentic knit wool fuzz on the sleeve cuff, and real pencil pressure marks on paper.",
+          "provenance": "Authentic student study session photograph (GWiCS archive / CC0).",
+          "origin": "HUMAN"
+        },
+        {
+          "id": "r1_q9",
+          "subject": "Quad bulletin board with flyers",
+          "type": "image",
+          "prompt": "Was this image photographed or generated using AI?",
+          "mediaId": "img_flyers_09",
+          "options": [
+            "Photographed",
+            "AI-generated"
+          ],
+          "answer": "AI-generated",
+          "hint": "Look closely at the bulletin board flyers and directional campus lighting.",
+          "tell": "AI-generated: The posters dissolve into illegible AI pseudo-lettering ('SPRNG FRST', 'CLAVB NIGHT', 'CLPING EXPD GIBBERISM').",
+          "provenance": "FLUX.1 neural model synthesis.",
+          "origin": "AI"
+        },
+        {
+          "id": "r1_q10",
+          "subject": "Historic university library reading hall",
+          "type": "image",
+          "prompt": "Was this image photographed or generated using AI?",
+          "mediaId": "img_library_10",
+          "options": [
+            "Photographed",
+            "AI-generated"
+          ],
+          "answer": "Photographed",
+          "hint": "Inspect the architectural symmetry, brass lamp construction, and individual book spines along the balconies.",
+          "tell": "Photographed: Authentic historic reading room at Karl-Franzens-Universit\u00e4t Graz with real book bindings, physical brass mushroom lamps, and genuine architectural ornamentation.",
+          "provenance": "Verified photograph: Graz University Library Reading Room (Wikimedia Commons CC-BY-SA).",
+          "origin": "HUMAN"
+        },
+        {
+          "id": "r1_q11",
+          "subject": "University cafeteria brunch plate",
+          "type": "image",
+          "prompt": "Was this image photographed or generated using AI?",
+          "mediaId": "img_brunch_11",
+          "options": [
+            "Photographed",
+            "AI-generated"
+          ],
+          "answer": "AI-generated",
+          "hint": "Inspect the fork tines beside the napkin and the seed patterns on the sliced strawberries.",
+          "tell": "AI-generated: The stainless steel fork has five uneven, merging tines that melt into the napkin shadow, and the strawberry seeds follow an unnaturally repeating mathematical grid.",
+          "provenance": "Imagen 3 generation ('photorealistic university cafeteria brunch plate with avocado toast, eggs, strawberries, and fork').",
+          "origin": "AI"
+        },
+        {
+          "id": "r1_q12",
+          "subject": "Campus green lawn and historic chapel",
+          "type": "image",
+          "prompt": "Was this image photographed or generated using AI?",
+          "mediaId": "img_cornell_12",
+          "options": [
+            "Photographed",
+            "AI-generated"
+          ],
+          "answer": "Photographed",
+          "hint": "Inspect the natural branch geometry of the bare trees, authentic backpack straps, and real grass mowing lines.",
+          "tell": "Photographed: Natural organic branch bifurcation, authentic backpack seam stitching, and real lawn mowing patterns at Cornell University.",
+          "provenance": "Verified photograph: Students on paths near lawn at Cornell University (Wikimedia Commons CC-BY-SA).",
           "origin": "HUMAN"
         }
       ]
@@ -133,7 +229,7 @@ const CLIENT_COMPETITION_PACK = {
       "roundNumber": 2,
       "title": "Between the Lines",
       "subtitle": "Words can suggest personality and intention. Which passage was written by a human?",
-      "historicalContext": "The original imitation game centered on conversation. Words can suggest personality, emotion, and intention, even when the writer is hidden. In his 1950 paper, Alan Turing proposed exploring machine intelligence through text-based interaction.",
+      "historicalContext": "In 1966, MIT's Joseph Weizenbaum created ELIZA, an early conversational program that convinced many humans it possessed empathy through simple pattern matching. In 1991, the Loebner Prize began formalizing annual Turing tests for text. In this round, can you detect genuine human expression\u2014from ancient sacred scriptures to heartfelt student notes\u2014against machine synthesis?",
       "timeLimitSeconds": 40,
       "questions": [
         {
@@ -142,11 +238,15 @@ const CLIENT_COMPETITION_PACK = {
           "brief": "Apologize for missing a group meeting",
           "passageA": "Hey team, I'm so sorry I couldn't make it to our sync earlier today. My laptop froze during an OS update and locked me out of Slack. I've already reviewed the shared Google doc and left comments on section 3. Let me know what else I can take on tonight!",
           "passageB": "Dear colleagues, please accept my sincere apologies for my unanticipated absence from our scheduled meeting today. Regrettably, unforeseen technical difficulties impeded my connectivity. I remain deeply committed to our collective objectives and look forward to diligently reviewing all disseminated notes at your earliest convenience.",
-          "humanAuthor": "Passage A",
-          "answer": "Passage A",
+          "options": [
+            "Passage 1",
+            "Passage 2"
+          ],
+          "humanAuthor": "Passage 1",
+          "answer": "Passage 1",
           "hint": "Compare how each passage handles the specific situation, rather than judging grammar alone.",
-          "tell": "Passage A has natural casual urgency, specific grounding (laptop freeze, section 3 comments), whereas Passage B uses overly formal generic padding.",
-          "provenance": "Passage A written by NJIT eboard volunteer; Passage B generated by Claude 3.5 Sonnet."
+          "tell": "Passage 1 has natural casual urgency, specific grounding (laptop freeze, section 3 comments), whereas Passage 2 uses overly formal generic padding.",
+          "provenance": "Passage 1 written by NJIT eboard volunteer; Passage 2 generated by Claude 3.5 Sonnet."
         },
         {
           "id": "r2_q2",
@@ -154,11 +254,15 @@ const CLIENT_COMPETITION_PACK = {
           "brief": "Describe walking across campus in the rain",
           "passageA": "The rain descended upon the historic grounds like a liquid veil, transforming the campus pathways into shimmering mirrors of contemplative beauty. Each droplet danced gracefully across the asphalt, inviting scholarly reflections on the serene passage of time amid autumnal splendor.",
           "passageB": "Wind kept flipping my cheap umbrella inside out right outside the library. By the time I dashed into the CS building, my sneakers were completely soaked and squeaking down the hallway. At least the coffee cart was still open.",
-          "humanAuthor": "Passage B",
-          "answer": "Passage B",
+          "options": [
+            "Passage 1",
+            "Passage 2"
+          ],
+          "humanAuthor": "Passage 2",
+          "answer": "Passage 2",
           "hint": "Notice physical friction and specific sensory details versus high-flown poetic cliches.",
-          "tell": "Passage B includes real friction (squeaking sneakers, inside-out umbrella) that human students experience, whereas Passage A is filled with stock AI imagery.",
-          "provenance": "Passage B written by GWiCS member; Passage A generated by GPT-4o."
+          "tell": "Passage 2 includes real friction (squeaking sneakers, inside-out umbrella) that human students experience, whereas Passage 1 is filled with stock AI imagery.",
+          "provenance": "Passage 2 written by GWiCS member; Passage 1 generated by GPT-4o."
         },
         {
           "id": "r2_q3",
@@ -166,11 +270,15 @@ const CLIENT_COMPETITION_PACK = {
           "brief": "Encourage a friend before an exam",
           "passageA": "You've got this! Remember you spent three solid days grinding through those dynamic programming problems and you understand the recursion trees now. Get a solid night's sleep, grab a matcha in the morning, and trust your prep. Text me when you're done!",
           "passageB": "As you stand upon the threshold of this impending academic assessment, remember that true success lies within steadfast diligence. May clarity of mind guide your pencil through every algorithmic trial, and may fortune illuminate the depths of your vast intellect.",
-          "humanAuthor": "Passage A",
-          "answer": "Passage A",
+          "options": [
+            "Passage 1",
+            "Passage 2"
+          ],
+          "humanAuthor": "Passage 1",
+          "answer": "Passage 1",
           "hint": "Evaluate the interpersonal tone\u2014does it sound like a friend or an 18th-century narrator?",
-          "tell": "Passage A refers to specific mutual experiences (recursion trees, matcha), while Passage B speaks in grandiose archaic phrases.",
-          "provenance": "Passage A submitted by senior CS peer mentor; Passage B generated by Gemini 1.5 Pro."
+          "tell": "Passage 1 refers to specific mutual experiences (recursion trees, matcha), while Passage 2 speaks in grandiose archaic phrases.",
+          "provenance": "Passage 1 submitted by senior CS peer mentor; Passage 2 generated by Gemini 1.5 Pro."
         },
         {
           "id": "r2_q4",
@@ -178,11 +286,15 @@ const CLIENT_COMPETITION_PACK = {
           "brief": "Complain about a broken coffee machine",
           "passageA": "The third-floor Keurig has officially given up on life. It just hums loudly for ten seconds, spits two tablespoons of lukewarm brown water, and blinks an angry red light at you. Please don't feed it any more pods until someone fixes it.",
           "passageB": "It is with profound dismay that one observes the persistent mechanical malfunction plaguing our floor's automated coffee apparatus. Its continued inability to dispense caffeinated refreshment creates substantial detriment to our collective productivity and campus morale.",
-          "humanAuthor": "Passage A",
-          "answer": "Passage A",
+          "options": [
+            "Passage 1",
+            "Passage 2"
+          ],
+          "humanAuthor": "Passage 1",
+          "answer": "Passage 1",
           "hint": "Look for humorous real-world observation versus abstract complaints about 'collective productivity'.",
-          "tell": "Passage A captures the exact idiosyncratic failure mode of a Keurig with dry humor.",
-          "provenance": "Passage A written by graduate researcher; Passage B generated by Llama 3."
+          "tell": "Passage 1 captures the exact idiosyncratic failure mode of a Keurig with dry humor.",
+          "provenance": "Passage 1 written by graduate researcher; Passage 2 generated by Llama 3."
         },
         {
           "id": "r2_q5",
@@ -190,11 +302,15 @@ const CLIENT_COMPETITION_PACK = {
           "brief": "Write a tiny story about finding something unexpected",
           "passageA": "In a forgotten dusty corner of the ancient attic, Eleanor uncovered an ornate music box whose melody whispered long-buried secrets of a forgotten dynasty, awakening memories that time itself had seemingly forsaken.",
           "passageB": "Zipping open the front pocket of the winter coat I hadn't worn since February, my fingers touched something crinkly: an untouched twenty-dollar bill and a receipt for two blueberry muffins from a diner two states away.",
-          "humanAuthor": "Passage B",
-          "answer": "Passage B",
+          "options": [
+            "Passage 1",
+            "Passage 2"
+          ],
+          "humanAuthor": "Passage 2",
+          "answer": "Passage 2",
           "hint": "Check whether the unexpected find is a fantasy trope or an authentic small human moment.",
           "tell": "Finding forgotten cash and a muffin receipt in a winter coat is an authentic human touch, whereas the mysterious music box is an omnipresent AI storytelling clich\u00e9.",
-          "provenance": "Passage B submitted by undergraduate writer; Passage A generated by Mistral Large."
+          "provenance": "Passage 2 submitted by undergraduate writer; Passage 1 generated by Mistral Large."
         },
         {
           "id": "r2_q6",
@@ -202,19 +318,119 @@ const CLIENT_COMPETITION_PACK = {
           "brief": "Give advice to a new graduate student",
           "passageA": "Embarking upon postgraduate scholarship demands unwavering resilience, meticulous intellectual rigor, and an inexhaustible passion for expanding the frontiers of human understanding across your chosen discipline.",
           "passageB": "Back up your code on three different drives today, find a lab mate who knows which printing station never jams, and remember that everybody else feels like an imposter during their first semester too. You belong here.",
-          "humanAuthor": "Passage B",
-          "answer": "Passage B",
+          "options": [
+            "Passage 1",
+            "Passage 2"
+          ],
+          "humanAuthor": "Passage 2",
+          "answer": "Passage 2",
           "hint": "Look for actionable, compassionate peer advice versus formal generic platitudes.",
-          "tell": "Passage B gives practical tactical advice (printer jams, backup drives) and addresses imposter syndrome warmly.",
-          "provenance": "Passage B written by Ph.D. candidate; Passage A generated by GPT-4."
+          "tell": "Passage 2 gives practical tactical advice (printer jams, backup drives) and addresses imposter syndrome warmly.",
+          "provenance": "Passage 2 written by Ph.D. candidate; Passage 1 generated by GPT-4."
+        },
+        {
+          "id": "r2_q7",
+          "type": "text",
+          "brief": "Sacred scripture reflection on time and purpose",
+          "passageA": "To every thing there is a season, and a time to every purpose under the heaven: A time to be born, and a time to die; a time to plant, and a time to pluck up that which is planted; A time to kill, and a time to heal; a time to break down, and a time to build up; A time to weep, and a time to laugh; a time to mourn, and a time to dance.",
+          "passageB": "For all occurrences beneath the celestial vault, there exists a predetermined algorithmic allocation. An era is appointed for human inception, and an era for metabolic cessation; a period designated for agricultural investment, and a period for harvesting yield; moments allocated for grief, and moments scheduled for celebratory expression.",
+          "options": [
+            "Passage 1",
+            "Passage 2"
+          ],
+          "humanAuthor": "Passage 1",
+          "answer": "Passage 1",
+          "hint": "Notice authentic archaic poetic antithesis versus clinical analytical vocabulary ('metabolic cessation', 'algorithmic allocation').",
+          "tell": "Passage 1 is the authentic sacred biblical scripture from Ecclesiastes 3:1-4 (King James translation, 1611). Passage 2 is an AI paraphrase using modern analytical clinical jargon.",
+          "provenance": "Passage 1: Ecclesiastes 3:1-4; Passage 2: Generated by Claude 3.5 Sonnet."
+        },
+        {
+          "id": "r2_q8",
+          "type": "text",
+          "brief": "Sacred scripture on duty and detachment from results",
+          "passageA": "Optimal psychological productivity is realized when an agent directs maximum cognitive focus toward operational execution while remaining detached from subsequent outcome metrics. Fixating upon predictive rewards generates friction, whereas total detachment maintains behavioral equilibrium.",
+          "passageB": "You have a right to your labor, but never to its fruits. Let not the fruits of action be your motive, nor let your attachment be to inaction. Be steadfast in your work, abandoning all attachment to success or failure.",
+          "options": [
+            "Passage 1",
+            "Passage 2"
+          ],
+          "humanAuthor": "Passage 2",
+          "answer": "Passage 2",
+          "hint": "Look for direct moral spiritual imperative versus corporate productivity jargon ('cognitive focus', 'behavioral equilibrium').",
+          "tell": "Passage 2 is the authentic ancient verse from the Bhagavad Gita (2.47, Karma Yoga). Passage 1 converts timeless spiritual wisdom into modern corporate performance jargon.",
+          "provenance": "Passage 2: Bhagavad Gita 2.47; Passage 1: Generated by GPT-4o."
+        },
+        {
+          "id": "r2_q9",
+          "type": "text",
+          "brief": "Sacred scripture on the enduring nature of love",
+          "passageA": "Charity suffereth long, and is kind; charity envieth not; charity vaunteth not itself, is not puffed up, Doth not behave itself unseemly, seeketh not her own, is not easily provoked, thinketh no evil; Rejoiceth not in iniquity, but rejoiceth in the truth; Beareth all things, believeth all things, hopeth all things, endureth all things.",
+          "passageB": "Affection demonstrates exceptional distress tolerance and benevolence. It abstains from competitive resentment and refuses egotistical self-promotion. It preserves emotional regulation under interpersonal stress, prioritizes collective utility over self-interest, and maintains consistent optimistic resilience through all adversity.",
+          "options": [
+            "Passage 1",
+            "Passage 2"
+          ],
+          "humanAuthor": "Passage 1",
+          "answer": "Passage 1",
+          "hint": "Listen to the archaic rhythmic parallelism versus contemporary clinical psychology terminology ('distress tolerance', 'emotional regulation').",
+          "tell": "Passage 1 is the authentic scripture from 1 Corinthians 13:4-7. Passage 2 turns spiritual virtue into modern clinical therapy terminology.",
+          "provenance": "Passage 1: 1 Corinthians 13:4-7; Passage 2: Generated by Gemini 1.5 Pro."
+        },
+        {
+          "id": "r2_q10",
+          "type": "text",
+          "brief": "Sacred scripture of solace and guidance",
+          "passageA": "The divine protector functions as my personal resource custodian; therefore, my foundational requirements are continuously satisfied. I am guided into fertile terrain beside tranquil aquatic basins, revitalizing my inner equilibrium and navigating ethical passageways under celestial auspices.",
+          "passageB": "The Lord is my shepherd; I shall not want. He maketh me to lie down in green pastures: he leadeth me beside the still waters. He restoreth my soul: he leadeth me in the paths of righteousness for his name's sake.",
+          "options": [
+            "Passage 1",
+            "Passage 2"
+          ],
+          "humanAuthor": "Passage 2",
+          "answer": "Passage 2",
+          "hint": "Look for pastoral biblical metaphor versus robotic logistics terminology ('resource custodian', 'aquatic basins').",
+          "tell": "Passage 2 is the authentic text of Psalm 23:1-3. Passage 1 replaces timeless pastoral metaphors with sterile technical terminology.",
+          "provenance": "Passage 2: Psalm 23:1-3 (KJV); Passage 1: Generated by Claude 3.5 Sonnet."
+        },
+        {
+          "id": "r2_q11",
+          "type": "text",
+          "brief": "Ancient philosophical scripture on the nameless origin",
+          "passageA": "The Dao that can be trodden is not the enduring and unchanging Dao. The name that can be named is not the enduring and unchanging name. Conceived of as having no name, it is the Originator of heaven and earth; conceived of as having a name, it is the Mother of all things.",
+          "passageB": "Any philosophical framework capable of exhaustive linguistic codification cannot represent base-level reality. Definitional boundaries demarcate tangible entities, whereas the undefinable primordial substrate serves as the universal antecedent from which all emergent phenomena proliferate.",
+          "options": [
+            "Passage 1",
+            "Passage 2"
+          ],
+          "humanAuthor": "Passage 1",
+          "answer": "Passage 1",
+          "hint": "Compare poetic paradox ('the Mother of all things') with modern physics/computing buzzwords ('base-level reality', 'emergent phenomena').",
+          "tell": "Passage 1 is the classical human translation of Chapter 1 of the Dao De Jing (Laozi). Passage 2 replaces Taoist mysticism with modern systems theory jargon.",
+          "provenance": "Passage 1: Dao De Jing, Chapter 1; Passage 2: Generated by Mistral Large."
+        },
+        {
+          "id": "r2_q12",
+          "type": "text",
+          "brief": "Student club election speech",
+          "passageA": "Look, I'm not gonna promise free espresso machines because our club budget is sixty dollars. But I know how to book rooms without the door locking automatically at 9 PM, and I brought three boxes of donuts today. Vote for me if you want actual workshops that don't cancel at the last minute.",
+          "passageB": "Distinguished members, I stand before you to articulate an inspiring vision of innovation, transformative synergy, and community empowerment. If entrusted with your vote, I pledge to curate inclusive technical summits and maximize our collective impact across the department.",
+          "options": [
+            "Passage 1",
+            "Passage 2"
+          ],
+          "humanAuthor": "Passage 1",
+          "answer": "Passage 1",
+          "hint": "Look for real relatable student realities (room booking issues, budget reality) versus generic campaign platitudes.",
+          "tell": "Passage 1 is human: dry self-awareness, authentic $60 budget limit, and room locks. Passage 2 uses standard AI buzzwords ('transformative synergy', 'curate summits').",
+          "provenance": "Passage 1 written by NJIT student candidate; Passage 2 generated by GPT-4."
         }
       ]
     },
     {
       "roundNumber": 3,
       "title": "Sound Judgment",
-      "subtitle": "Synthetic speech has grown remarkably natural. Is this a human recording or a synthetic voice?",
-      "historicalContext": "Synthetic speech became increasingly natural through neural audio generation. In 2016, WaveNet demonstrated an approach that modeled raw audio waveforms directly, transforming speech synthesis from robotic concatenation into human-like cadence.",
+      "subtitle": "Twelve voice samples. Is this a human recording or a synthetic voice?",
+      "historicalContext": "At the 1939 New York World's Fair, Bell Labs debuted 'The Voder', the first electronic speech synthesizer played like an organ. For decades, robotic concatenation dominated. In 2016, DeepMind's WaveNet transformed speech synthesis by modeling raw audio waveforms directly, introducing human-like cadence and breath. Can your ears tell the difference across 12 audio challenges?",
       "timeLimitSeconds": 35,
       "questions": [
         {
@@ -237,7 +453,7 @@ const CLIENT_COMPETITION_PACK = {
         {
           "id": "r3_q2",
           "type": "audio",
-          "subject": "Club announcement memo",
+          "subject": "Club announcement memo (Neural Speech)",
           "prompt": "Is this a human recording or a synthetic voice?",
           "mediaId": "audio_track_02",
           "options": [
@@ -246,15 +462,15 @@ const CLIENT_COMPETITION_PACK = {
           ],
           "answer": "AI-generated voice",
           "script": "Hi everyone! Quick reminder that our next meetup is Thursday at six in the student center. Bring a friend, and yes, there will be pizza.",
-          "hint": "Notice whether every word receives equal phonetic weight and whether breath pauses are missing.",
-          "tell": "Strict, uniform cadence without respiration dynamics; the syllables transition with mathematical smoothness.",
-          "provenance": "Synthesized with ElevenLabs neural voice model.",
+          "hint": "Notice if syllables transition with mathematical smoothness and lack natural chest resonance.",
+          "tell": "AI neural speech model (JennyNeural): smooth pitch curves and uniform consonant attacks without natural diaphragmatic pressure.",
+          "provenance": "Microsoft Azure Neural Voice model synthesis.",
           "origin": "AI"
         },
         {
           "id": "r3_q3",
           "type": "audio",
-          "subject": "Urgent voicemail",
+          "subject": "Urgent voicemail message (Neural Speech)",
           "prompt": "Is this a human recording or a synthetic voice?",
           "mediaId": "audio_track_03",
           "options": [
@@ -263,15 +479,15 @@ const CLIENT_COMPETITION_PACK = {
           ],
           "answer": "AI-generated voice",
           "script": "Hey, it's me. I'm kind of stuck right now and my phone's about to die. Can you call me back as soon as you get this? It's important.",
-          "hint": "Listen to the background ambiance—is the acoustic room environment suspiciously silent?",
-          "tell": "A voicemail recorded in an emergency or outdoors would carry ambient room reverberation and breath friction. This track has sterile digital silence between consonants.",
-          "provenance": "Neural audio generation cloned from sample speech.",
+          "hint": "Listen to the background ambiance\u2014is the acoustic room environment suspiciously silent?",
+          "tell": "A voicemail recorded in an emergency would carry ambient room reverberation and breath friction. This track has sterile digital silence between consonants.",
+          "provenance": "Neural audio generation (GuyNeural).",
           "origin": "AI"
         },
         {
           "id": "r3_q4",
           "type": "audio",
-          "subject": "Classic movie dialogue ('His Girl Friday', 1940)",
+          "subject": "Classic screwball comedy dialogue banter (1940)",
           "prompt": "Is this a human recording or a synthetic voice?",
           "mediaId": "audio_track_04",
           "options": [
@@ -281,7 +497,7 @@ const CLIENT_COMPETITION_PACK = {
           "answer": "Human recording",
           "script": "Rapid-fire banter between newspaper editors discussing a major headline deadline.",
           "hint": "Listen for dynamic vocal inflections, overlapping human interruptions, and authentic vintage acoustic warmth.",
-          "tell": "Actors Cary Grant & Rosalind Russell in 'His Girl Friday' (1940)—the quintessential masterclass in overlapping, spontaneous human speech dynamics that neural voice models cannot yet synthesize with natural spontaneity.",
+          "tell": "Actors Cary Grant & Rosalind Russell in 'His Girl Friday' (1940)\u2014the quintessential masterclass in overlapping, spontaneous human speech dynamics that neural voice models cannot yet synthesize with natural spontaneity.",
           "provenance": "Authentic film audio clipping from 'His Girl Friday' (1940, Public Domain).",
           "origin": "HUMAN"
         },
@@ -305,7 +521,7 @@ const CLIENT_COMPETITION_PACK = {
         {
           "id": "r3_q6",
           "type": "audio",
-          "subject": "Synthetic narration voice",
+          "subject": "Deep learning documentary narration (Neural Speech)",
           "prompt": "Is this a human recording or a synthetic voice?",
           "mediaId": "audio_track_06",
           "options": [
@@ -313,10 +529,112 @@ const CLIENT_COMPETITION_PACK = {
             "AI-generated voice"
           ],
           "answer": "AI-generated voice",
-          "script": "Neural voice reading a simulated narration sample.",
+          "script": "Deep within neural network architectures, billions of weight parameters adjust during training, gradually learning to map complex patterns in human language.",
           "hint": "Listen to vowel duration and consonant attacks at the end of each clause.",
-          "tell": "Vowels have flat frequency formants and lack the natural subharmonic warmth of a human chest cavity.",
-          "provenance": "Synthesized with ElevenLabs neural speech model.",
+          "tell": "Neural speech model (AriaNeural): Pristine digital fidelity, but lacks micro-fluctuations in vocal cord jitter and room reflections.",
+          "provenance": "Neural speech synthesis model (AriaNeural).",
+          "origin": "AI"
+        },
+        {
+          "id": "r3_q7",
+          "type": "audio",
+          "subject": "Presidential address to space agency (1986)",
+          "prompt": "Is this a human recording or a synthetic voice?",
+          "mediaId": "audio_track_07",
+          "options": [
+            "Human recording",
+            "AI-generated voice"
+          ],
+          "answer": "Human recording",
+          "script": "Remarks by the President to employees in the Oval Office.",
+          "hint": "Listen for the physical acoustic resonance of the room, authentic tape hiss, and subtle speech pauses.",
+          "tell": "Authentic historical human speech recording in the Oval Office with natural respiration cadence, room acoustics, and analog recording warm harmonics.",
+          "provenance": "National Archives / White House Historical Audio (Public Domain).",
+          "origin": "HUMAN"
+        },
+        {
+          "id": "r3_q8",
+          "type": "audio",
+          "subject": "International airport gate announcement (Neural Speech)",
+          "prompt": "Is this a human recording or a synthetic voice?",
+          "mediaId": "audio_track_08",
+          "options": [
+            "Human recording",
+            "AI-generated voice"
+          ],
+          "answer": "AI-generated voice",
+          "script": "Good afternoon passengers. Flight 842 with service to London Heathrow is now ready for general boarding at Gate B22. Please have your boarding pass and passport ready.",
+          "hint": "Listen to the British accent intonation\u2014does it lack the natural air pressure changes of a microphone gate speaker?",
+          "tell": "Neural speech model (SoniaNeural): Flawless British RP diction, but the acoustic space has no PA horn distortion or terminal ambient noise.",
+          "provenance": "Synthesized with SoniaNeural model.",
+          "origin": "AI"
+        },
+        {
+          "id": "r3_q9",
+          "type": "audio",
+          "subject": "Apollo 11 Lunar Landing radio transmission (1969)",
+          "prompt": "Is this a human recording or a synthetic voice?",
+          "mediaId": "audio_track_09",
+          "options": [
+            "Human recording",
+            "AI-generated voice"
+          ],
+          "answer": "Human recording",
+          "script": "Houston, Tranquility Base here. The Eagle has landed. Roger, Tranquility, we copy you on the ground.",
+          "hint": "Listen for authentic VHF radio quindar beeps, analog noise floor, and real adrenaline in the vocal cords.",
+          "tell": "Astronaut Neil Armstrong and Capcom Charlie Duke in the historic live transmission from the lunar surface. Authentic radio static, Quindar tones, and human tension.",
+          "provenance": "NASA Historical Audio Archive (Public Domain).",
+          "origin": "HUMAN"
+        },
+        {
+          "id": "r3_q10",
+          "type": "audio",
+          "subject": "Technology podcast introduction (Neural Speech)",
+          "prompt": "Is this a human recording or a synthetic voice?",
+          "mediaId": "audio_track_10",
+          "options": [
+            "Human recording",
+            "AI-generated voice"
+          ],
+          "answer": "AI-generated voice",
+          "script": "Welcome back to another episode of the Data Spectrum podcast. Today we are diving into the mathematics of diffusion models and how noise schedules shape generative fidelity.",
+          "hint": "Listen for natural vocal fry and throat clearing at sentence beginnings.",
+          "tell": "Neural speech model (ChristopherNeural): Energetic and articulate, but syllables have mathematical periodicity without involuntary human vocal micro-tremors.",
+          "provenance": "Synthesized with ChristopherNeural speech model.",
+          "origin": "AI"
+        },
+        {
+          "id": "r3_q11",
+          "type": "audio",
+          "subject": "Space Shuttle STS-7 cockpit voice communication (1983)",
+          "prompt": "Is this a human recording or a synthetic voice?",
+          "mediaId": "audio_track_11",
+          "options": [
+            "Human recording",
+            "AI-generated voice"
+          ],
+          "answer": "Human recording",
+          "script": "Cockpit crew radio banter during Space Shuttle orbital flight: 'That was definitely an E-ticket!'",
+          "hint": "Listen for spontaneous laughter, headset microphone plosives, and cabin acoustic resonance.",
+          "tell": "Astronaut Sally Ride and the STS-7 flight crew on Space Shuttle Challenger. Spontaneous human laughter, cockpit headset compression, and authentic emotional expression.",
+          "provenance": "NASA Audio Archive (Public Domain).",
+          "origin": "HUMAN"
+        },
+        {
+          "id": "r3_q12",
+          "type": "audio",
+          "subject": "Morning radio weather forecast (Neural Speech)",
+          "prompt": "Is this a human recording or a synthetic voice?",
+          "mediaId": "audio_track_12",
+          "options": [
+            "Human recording",
+            "AI-generated voice"
+          ],
+          "answer": "AI-generated voice",
+          "script": "A slight chance of scattered rain showers early this morning, giving way to bright sunshine by midday with a brisk westerly wind of fifteen miles per hour.",
+          "hint": "Listen to the tempo\u2014does the speaker maintain a perfectly constant pace without a single breath hesitation?",
+          "tell": "Neural speech model (AvaNeural): Ultra-smooth conversational cadence, but sentence rhythm has zero breathing deceleration.",
+          "provenance": "Synthesized with AvaNeural speech model.",
           "origin": "AI"
         }
       ]
@@ -324,10 +642,11 @@ const CLIENT_COMPETITION_PACK = {
     {
       "roundNumber": 4,
       "title": "The Human Factor",
-      "subtitle": "Live creative challenge under identical constraints. Two human writers and one AI.",
-      "historicalContext": "You've judged finished content across three rounds. Now watch creativity unfold live under identical constraints: two minutes, three writers, one prompt.",
+      "subtitle": "Live creative challenge. (Just for fun \u00b7 Unscored Finale)",
+      "historicalContext": "You've analyzed images, dissected writing, and scrutinized voices across three scored rounds! The tournament championship rankings have been finalized at the end of Round 3. Now, welcome to our grand finale: a live creative duel under identical constraints: 120 seconds, one prompt, human imagination vs. machine synthesis. Type your best response right on your phone!",
       "writingPhaseSeconds": 120,
       "votingPhaseSeconds": 60,
+      "isUnscored": true,
       "prompt": "Write an apology from a campus robot caught stealing everyone's fries. Maximum 60 words. Include an excuse, an apology, and a promise to change.",
       "backupAiResponse": "Beep boop. Deepest apologies to the cafeteria patrons. My optical sensors misclassified golden crispy potato batons as critical system thermal conductors. Consuming them was an unintended recursive error. I vow to undergo intensive caloric recalibration and henceforth consume only electricity."
     }
@@ -357,11 +676,15 @@ const CLIENT_COMPETITION_PACK = {
       "brief": "Reflection on living deliberately",
       "passageA": "I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach, and not, when I came to die, discover that I had not lived.",
       "passageB": "I retreated to the quiet of the forest because I longed to live with intention, to strip life down to what truly matters and uncover its deepest wisdom, so that at my journey's end I would not feel I had squandered my days.",
-      "humanAuthor": "Passage A",
-      "answer": "Passage A",
+      "options": [
+        "Passage 1",
+        "Passage 2"
+      ],
+      "humanAuthor": "Passage 1",
+      "answer": "Passage 1",
       "hint": "Look for historical rhetorical cadence versus modern motivational cliches.",
-      "tell": "Passage A is Thoreau's original text from Walden (1854). Passage B modernizes it with self-help phrasing like 'live with intention'.",
-      "provenance": "Passage A: Henry David Thoreau (1854); Passage B: GPT-4 paraphrase."
+      "tell": "Passage 1 is Thoreau's original text from Walden (1854). Passage 2 modernizes it with self-help phrasing like 'live with intention'.",
+      "provenance": "Passage 1: Henry David Thoreau (1854); Passage 2: GPT-4 paraphrase."
     }
   ]
 };
@@ -402,12 +725,12 @@ const PRACTICE_SUITE = [
     type: "text",
     prompt: "Which passage was written by a human?",
     brief: "Apologize for missing a team sync",
-    passageA: "Hey team, so sorry I missed our sync earlier! My laptop blue-screened during an OS update. I already reviewed section 3 of our report and added comments. Let me know what else I can take on tonight!",
-    passageB: "Dear team members, please accept my sincere apologies for my unanticipated absence from today's scheduled discussion. Regrettably, unforeseen technical difficulties impeded my connectivity. I look forward to diligently reviewing all disseminated materials.",
-    options: ["Passage A", "Passage B"],
+    passage1: "Hey team, so sorry I missed our sync earlier! My laptop blue-screened during an OS update. I already reviewed section 3 of our report and added comments. Let me know what else I can take on tonight!",
+    passage2: "Dear team members, please accept my sincere apologies for my unanticipated absence from today's scheduled discussion. Regrettably, unforeseen technical difficulties impeded my connectivity. I look forward to diligently reviewing all disseminated materials.",
+    options: ["Passage 1", "Passage 2"],
     answer: "Passage A",
     hint: "Look for natural casual urgency and specific details versus generic formal padding.",
-    tell: "Passage A is human: it has real conversational urgency and specific grounding (blue-screen, section 3 comments).",
+    tell: "Passage 1 is human: it has real conversational urgency and specific grounding (blue-screen, section 3 comments).",
     provenance: "Passage A by GWiCS member; Passage B by Claude 3.5 Sonnet.",
     isPractice: true
   },
@@ -418,12 +741,12 @@ const PRACTICE_SUITE = [
     type: "text",
     prompt: "Which passage was written by a human?",
     brief: "Describe walking across campus in the rain",
-    passageA: "The rain descended upon our academic sanctuary like liquid diamonds, each crystalline droplet singing an ethereal hymn to the scholarly seekers of eternal wisdom.",
-    passageB: "My cheap umbrella flipped inside out by the library steps, and my sneakers were completely soaked by the time I made it to the second floor. At least the coffee cart was still open.",
-    options: ["Passage A", "Passage B"],
+    passage1: "The rain descended upon our academic sanctuary like liquid diamonds, each crystalline droplet singing an ethereal hymn to the scholarly seekers of eternal wisdom.",
+    passage2: "My cheap umbrella flipped inside out by the library steps, and my sneakers were completely soaked by the time I made it to the second floor. At least the coffee cart was still open.",
+    options: ["Passage 1", "Passage 2"],
     answer: "Passage B",
     hint: "Notice everyday physical friction versus grandiose metaphors.",
-    tell: "Passage B is human: inside-out umbrella and squeaking wet sneakers are authentic student experiences.",
+    tell: "Passage 2 is human: inside-out umbrella and squeaking wet sneakers are authentic student experiences.",
     provenance: "Passage B by NJIT undergrad; Passage A by GPT-4o.",
     isPractice: true
   },
@@ -516,7 +839,7 @@ const ClientScoringEngine = {
     return { success: true, balance: newBalance };
   },
 
-  async submitAnswer(sessionId, playerId, questionId, chosenOption, isCorrect, actionId) {
+  async submitAnswer(sessionId, playerId, questionId, chosenOption, isCorrect, actionId, isUnscored = false) {
     const key = sessionId + ':' + playerId + ':' + questionId;
     const isPracticeQ = questionId.startsWith('practice_');
     if (!isPracticeQ && this.submissions.has(key)) {
@@ -524,15 +847,16 @@ const ClientScoringEngine = {
     }
     this.submissions.set(key, { sessionId, playerId, questionId, chosenOption, isCorrect, actionId });
 
-    // In practice mode, do not affect competition XP ledger (practice is unscored)
-    if (isPracticeQ) {
+    // In practice mode or unscored rounds (like Round 4 fun showdown), do not affect competition XP ledger
+    if (isPracticeQ || isUnscored) {
       const currentScore = this.getPlayerScore(sessionId, playerId);
       return {
         success: true,
         chosenOption,
         isCorrect,
-        deltaXp: isCorrect ? 100 : 0,
-        balance: currentScore.balance
+        deltaXp: 0,
+        balance: currentScore.balance,
+        isUnscored: true
       };
     }
 
@@ -821,6 +1145,9 @@ class ClientGameManager {
         this.startPreparationCountdown();
       } else {
         this.session.status = 'round_standings';
+        if (currentRound === 3) {
+          this.session.isFinalStandings = true;
+        }
         this.session.revision++;
         this.broadcastState();
       }
@@ -855,22 +1182,28 @@ class ClientGameManager {
   }
 
   getAudienceSafeState() {
-    const { status, pin, currentRound, currentQuestionIndex, deadlineMs, isPaused, pausedRemainingMs, revision } = this.session;
+    const { status, pin, currentRound, currentQuestionIndex, deadlineMs, isPaused, pausedRemainingMs, revision, structuredRounds } = this.session;
+    const roundObj = (currentRound >= 1 && currentRound <= 4) ? structuredRounds[currentRound - 1] : null;
     const q = this.getActiveQuestion();
+    const isUnscored = Boolean(q?.isUnscored || roundObj?.isUnscored || currentRound === 4);
     let safeQ = null;
     if (q) {
       safeQ = {
         id: q.id || 'q_active',
         title: q.title || (q.subject ? 'Subject: ' + q.subject : 'Question ' + (currentQuestionIndex + 1)),
-        type: q.type,
+        type: q.type || (currentRound === 4 ? 'showdown' : 'image'),
         prompt: q.prompt,
         options: q.options || ['Photographed', 'AI-generated'],
-        passageA: q.passageA || null,
-        passageB: q.passageB || null,
+        passage1: q.passage1 || q.passageA || null,
+        passage2: q.passage2 || q.passageB || null,
+        passageA: q.passage1 || q.passageA || null,
+        passageB: q.passage2 || q.passageB || null,
         mediaId: q.mediaId || null,
+        audioUrl: q.audioUrl || null,
         isPractice: Boolean(q.isPractice),
         practiceIndex: this.practiceIndex,
-        totalPractice: this.practiceSuite.length
+        totalPractice: this.practiceSuite.length,
+        isUnscored: isUnscored
       };
       if (status === 'reveal' || status === 'practice_reveal') {
         safeQ.answer = q.answer;
@@ -890,11 +1223,22 @@ class ClientGameManager {
       }
     }
 
+    const defaultShowdownCards = {
+      "Response A": { text: "Look, I thought the fries were unattended thermal insulation units. My bad. Next time I'll stick to rechargeable lithium batteries.", authorName: "Human Writer 1", isRevealed: "HUMAN" },
+      "Response B": { text: (roundObj?.backupAiResponse || "Deepest apologies to cafeteria patrons. My optical sensors misclassified golden crispy potato batons as critical cooling components. I will recalibrate."), authorName: "AI Model", isRevealed: "AI" },
+      "Response C": { text: "I'm genuinely sorry for taking the curly fries! I was running late for my lab and panicked. I'm bringing donuts on Monday to make up for it.", authorName: "Human Writer 2", isRevealed: "HUMAN" }
+    };
+
     return {
       status,
       pin,
       currentRound,
       currentQuestionIndex,
+      roundTitle: roundObj?.title || null,
+      roundSubtitle: roundObj?.subtitle || null,
+      roundLore: roundObj?.historicalContext || null,
+      isUnscored: isUnscored,
+      isFinalStandings: Boolean(this.session.isFinalStandings),
       deadlineMs,
       serverTime: Date.now(),
       isPaused,
@@ -902,7 +1246,7 @@ class ClientGameManager {
       revision,
       playerCount: this.players.size,
       question: safeQ,
-      showdownCards: q?.showdownCards || null,
+      showdownCards: q?.showdownCards || (currentRound === 4 ? defaultShowdownCards : null),
       distribution,
       standings: this.getStandings()
     };
@@ -925,11 +1269,12 @@ class ClientGameManager {
     if (q) {
       const subKey = this.session.id + ':' + playerId + ':' + q.id;
       const sub = ClientScoringEngine.submissions.get(subKey);
+      const isUnscored = Boolean(safe.isUnscored || q.isPractice);
       if (sub) {
         hasSubmitted = true;
         submittedOption = sub.chosenOption;
         isCorrectChoice = Boolean(sub.isCorrect);
-        deltaXpChoice = sub.isCorrect ? 100 : 0;
+        deltaXpChoice = (sub.isCorrect && !isUnscored) ? 100 : 0;
       }
       const hintKey = this.session.id + ':' + playerId + ':' + q.id;
       if (ClientScoringEngine.hints.has(hintKey)) {
@@ -941,14 +1286,16 @@ class ClientGameManager {
     let result = null;
     if ((safe.status === 'reveal' || safe.status === 'practice_reveal') && q) {
       const isCorrect = (submittedOption === q.answer);
+      const isUnscored = Boolean(safe.isUnscored || q.isPractice);
       result = {
         isCorrect,
         submittedOption,
         correctAnswer: q.answer,
-        deltaXp: isCorrect ? 100 : 0,
+        deltaXp: (isCorrect && !isUnscored) ? 100 : 0,
         balance: score.balance,
         rank: myStanding.rank,
-        totalPlayers: standings.length
+        totalPlayers: standings.length,
+        isUnscored: isUnscored
       };
     }
 

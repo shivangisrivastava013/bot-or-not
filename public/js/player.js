@@ -34,6 +34,20 @@ class PlayerClient {
     this.waitingXpBalance = document.getElementById('waitingXpBalance');
     this.waitingRoomPin = document.getElementById('waitingRoomPin');
     this.waitingPracticeBtn = document.getElementById('waitingPracticeBtn');
+    this.waitingPracticeContainer = document.getElementById('waitingPracticeContainer');
+    this.lobbyPracticeContainer = document.getElementById('lobbyPracticeContainer');
+
+    this.roundLoreCard = document.getElementById('roundLoreCard');
+    this.roundLoreTag = document.getElementById('roundLoreTag');
+    this.roundLoreTitle = document.getElementById('roundLoreTitle');
+    this.roundLoreText = document.getElementById('roundLoreText');
+
+    this.creativeWritingContainer = document.getElementById('creativeWritingContainer');
+    this.creativeWordCounter = document.getElementById('creativeWordCounter');
+    this.creativePromptText = document.getElementById('creativePromptText');
+    this.creativeResponseInput = document.getElementById('creativeResponseInput');
+    this.submitCreativeResponseBtn = document.getElementById('submitCreativeResponseBtn');
+    this.creativeSubmittedNotice = document.getElementById('creativeSubmittedNotice');
     this.playerXpBadge = document.getElementById('playerXpBadge');
     this.headerXpCount = document.getElementById('headerXpCount');
 
@@ -377,10 +391,35 @@ class PlayerClient {
       return;
     }
 
+    // Auto-hide practice invitation & eject local practice when live game is running
+    const isLiveGame = (status !== 'lobby' && status !== 'practice_active' && status !== 'practice_reveal');
+    if (isLiveGame) {
+      if (this.waitingPracticeContainer) this.waitingPracticeContainer.style.display = 'none';
+      if (this.lobbyPracticeContainer) this.lobbyPracticeContainer.style.display = 'none';
+      if (this.isLocalPracticeMode) {
+        this.isLocalPracticeMode = false;
+      }
+    } else {
+      if (this.waitingPracticeContainer) this.waitingPracticeContainer.style.display = 'block';
+      if (this.lobbyPracticeContainer) this.lobbyPracticeContainer.style.display = 'flex';
+    }
+
     if (status === 'round_intro' || status === 'countdown') {
       this.showScreen(this.waitingScreen);
-      this.welcomePlayerName.textContent = status === 'countdown' ? 'Get Ready...' : `Round ${state.currentRound}`;
+      this.welcomePlayerName.textContent = status === 'countdown' ? 'Get Ready...' : `Round ${state.currentRound}: ${state.roundTitle || ''}`;
+      
+      // Display Inter-round Lore Backstory
+      if (status === 'round_intro' && state.roundLore && this.roundLoreCard) {
+        this.roundLoreCard.style.display = 'block';
+        if (this.roundLoreTag) this.roundLoreTag.textContent = `ROUND ${state.currentRound}: ${state.roundTitle || ''}`;
+        if (this.roundLoreTitle) this.roundLoreTitle.textContent = state.roundSubtitle || 'Historical Context';
+        if (this.roundLoreText) this.roundLoreText.textContent = state.roundLore;
+      } else if (this.roundLoreCard) {
+        this.roundLoreCard.style.display = 'none';
+      }
       return;
+    } else if (this.roundLoreCard) {
+      this.roundLoreCard.style.display = 'none';
     }
 
     if (status === 'round_standings' || status === 'finished') {
@@ -473,8 +512,8 @@ class PlayerClient {
       this.audioListenBox.style.display = 'none';
       this.passagesContainer.style.display = 'flex';
       this.showdownContainer.style.display = 'none';
-      this.passageAText.textContent = q.passageA || '';
-      this.passageBText.textContent = q.passageB || '';
+      this.passageAText.textContent = q.passage1 || q.passageA || '';
+      this.passageBText.textContent = q.passage2 || q.passageB || '';
     } else if (status === 'showdown_voting' || status === 'showdown_reveal' || (isPractice && q.type === 'showdown')) {
       if (this.playerAudioElement && !this.playerAudioElement.paused) {
         this.playerAudioElement.pause();
@@ -500,6 +539,20 @@ class PlayerClient {
     // Stop audio on reveal
     if ((status === 'reveal' || status === 'practice_reveal' || status === 'showdown_reveal') && this.playerAudioElement && !this.playerAudioElement.paused) {
       this.playerAudioElement.pause();
+    }
+
+    // Creative writing box for Round 4 live duel
+    if (state.currentRound === 4 && (status === 'question_active' || status === 'locked')) {
+      if (this.creativeWritingContainer) {
+        this.creativeWritingContainer.style.display = 'block';
+        if (q.prompt && this.creativePromptText) {
+          this.creativePromptText.textContent = q.prompt;
+        }
+      }
+    } else {
+      if (this.creativeWritingContainer) {
+        this.creativeWritingContainer.style.display = 'none';
+      }
     }
 
     // 3. Hint Section

@@ -251,6 +251,7 @@ class UniversalNetworkBus {
           const q = engine.getActiveQuestion();
           const activeQId = q?.id || 'q_active';
           const isCorrect = (payload.chosenOption === q?.answer);
+          const isUnscored = Boolean(q?.isPractice || q?.isUnscored || engine.session?.currentRound === 4);
 
           const res = await ClientScoringEngine.submitAnswer(
             engine.session.id,
@@ -258,7 +259,8 @@ class UniversalNetworkBus {
             activeQId,
             payload.chosenOption,
             isCorrect,
-            payload.actionId
+            payload.actionId,
+            isUnscored
           );
 
           if (typeof callback === 'function') {

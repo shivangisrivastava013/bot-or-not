@@ -19,6 +19,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const stageIntroCard = document.getElementById('stageIntroCard');
   const stageCountdown = document.getElementById('stageCountdown');
+  const stageRoundLore = document.getElementById('stageRoundLore');
+  const stageLoreRoundTag = document.getElementById('stageLoreRoundTag');
+  const stageLoreTitle = document.getElementById('stageLoreTitle');
+  const stageLoreText = document.getElementById('stageLoreText');
   const countdownNumber = document.getElementById('countdownNumber');
 
   const stageQuestion = document.getElementById('stageQuestion');
@@ -190,8 +194,8 @@ document.addEventListener('DOMContentLoaded', () => {
       stagePassages.style.display = 'grid';
       stageAudioBox.style.display = 'none';
       stageShowdownGrid.style.display = 'none';
-      stagePassageA.textContent = q.passageA || '';
-      stagePassageB.textContent = q.passageB || '';
+      stagePassageA.textContent = q.passage1 || q.passageA || '';
+      stagePassageB.textContent = q.passage2 || q.passageB || '';
     } else if (q.type === 'audio') {
       stageImageContainer.style.display = 'none';
       stagePassages.style.display = 'none';

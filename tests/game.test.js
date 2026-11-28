@@ -21,9 +21,9 @@ test('Game Engine State Machine Tests', async (t) => {
     assert.strictEqual(session.pin.length, 6);
     assert.strictEqual(session.status, 'lobby');
     assert.strictEqual(session.structuredRounds.length, 4);
-    assert.strictEqual(session.structuredRounds[0].questions.length, 6);
-    assert.strictEqual(session.structuredRounds[1].questions.length, 6);
-    assert.strictEqual(session.structuredRounds[2].questions.length, 6);
+    assert.strictEqual(session.structuredRounds[0].questions.length, 12);
+    assert.strictEqual(session.structuredRounds[1].questions.length, 12);
+    assert.strictEqual(session.structuredRounds[2].questions.length, 12);
   });
 
   await t.test('Player joins session and starting balance is 100 XP', async () => {
