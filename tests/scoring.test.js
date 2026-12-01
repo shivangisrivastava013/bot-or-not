@@ -113,4 +113,34 @@ test('Scoring Engine Tests', async (t) => {
     const s1 = await scoring.getPlayerScore(sessionId, player1);
     assert.strictEqual(s1.balance, 150);
   });
+
+  await t.test('Tiebreaker speed bonus awards +50 bonus XP strictly to first correct respondent and reverses cleanly on void', async () => {
+    const player3 = 'p_test_3';
+    await query('INSERT INTO players (id, session_id, token, display_name) VALUES ($1, $2, $3, $4)', [player3, sessionId, 'tok_3', 'Charlie']);
+    await scoring.initializePlayerLedger(sessionId, player3);
+
+    const tbQ = 'tb_speed_test_q1';
+    // Charlie answers wrong first; Bob answers right second (1st correct); Alice answers right third (2nd correct)
+    await scoring.submitAnswer(sessionId, player3, tbQ, 'Photographed', false);
+    await scoring.submitAnswer(sessionId, player2, tbQ, 'AI-generated', true);
+    await scoring.submitAnswer(sessionId, player1, tbQ, 'AI-generated', true);
+
+    const res = await scoring.processQuestionReveal(sessionId, tbQ, { isTiebreaker: true, speedBonusXp: 50 });
+    assert.strictEqual(res.firstCorrectPlayerId, player2);
+    assert.strictEqual(res.bonusXp, 50);
+
+    // Bob started at 100 -> +100 + 50 = 250
+    const s2After = await scoring.getPlayerScore(sessionId, player2);
+    assert.strictEqual(s2After.balance, 250);
+
+    // Alice was at 150 -> +100 = 250 (no speed bonus)
+    const s1After = await scoring.getPlayerScore(sessionId, player1);
+    assert.strictEqual(s1After.balance, 250);
+
+    // Void reverses both base 100 and speed bonus 50 cleanly
+    const voidRes = await scoring.voidQuestion(sessionId, tbQ, 'Test Emcee', 'Void tiebreaker test');
+    assert.strictEqual(voidRes.reversedPointsCount, 3);
+    assert.strictEqual((await scoring.getPlayerScore(sessionId, player2)).balance, 100);
+    assert.strictEqual((await scoring.getPlayerScore(sessionId, player1)).balance, 150);
+  });
 });

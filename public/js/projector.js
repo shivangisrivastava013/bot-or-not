@@ -27,6 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const stageQuestion = document.getElementById('stageQuestion');
   const stageCategory = document.getElementById('stageCategory');
+  const stageTiebreakerBanner = document.getElementById('stageTiebreakerBanner');
   const stageTimer = document.getElementById('stageTimer');
   const stagePrompt = document.getElementById('stagePrompt');
 
@@ -53,6 +54,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const stageVerdictBox = document.getElementById('stageVerdictBox');
   const stageVerdictText = document.getElementById('stageVerdictText');
+  const stageSpeedBonusWinnerBadge = document.getElementById('stageSpeedBonusWinnerBadge');
+  const stageSpeedBonusWinnerName = document.getElementById('stageSpeedBonusWinnerName');
   const stageTellText = document.getElementById('stageTellText');
   const stageProvenanceText = document.getElementById('stageProvenanceText');
 
@@ -103,14 +106,18 @@ document.addEventListener('DOMContentLoaded', () => {
   function hideAllViews() {
     stageLobby.style.display = 'none';
     stageIntroCard.style.display = 'none';
+    if (stageRoundLore) stageRoundLore.style.display = 'none';
     stageCountdown.style.display = 'none';
     stageQuestion.style.display = 'none';
     stageLeaderboard.style.display = 'none';
   }
 
+  let lastRoundNumber = 0;
+
   function handleStateUpdate(state) {
     if (!state) return;
     if (state.serverTime) clockOffset = state.serverTime - Date.now();
+    if (state.currentRound) lastRoundNumber = state.currentRound;
 
     stagePinDisplay.textContent = state.pin || pin;
     stagePlayerCount.textContent = state.playerCount || 0;
@@ -126,6 +133,22 @@ document.addEventListener('DOMContentLoaded', () => {
     if (status === 'intro') {
       hideAllViews();
       stageIntroCard.style.display = 'block';
+      return;
+    }
+
+    if (status === 'round_intro') {
+      hideAllViews();
+      if (stageRoundLore) {
+        stageRoundLore.style.display = 'block';
+        const isTB = Boolean(state.isTiebreaker || state.currentRound === 5);
+        if (stageLoreRoundTag) {
+          stageLoreRoundTag.textContent = isTB
+            ? `⚡ ROUND 5: ${state.roundTitle || 'SUDDEN-DEATH TIEBREAKER'}`
+            : `ROUND ${state.currentRound}: ${state.roundTitle || ''}`;
+        }
+        if (stageLoreTitle) stageLoreTitle.textContent = state.roundSubtitle || 'Historical Context';
+        if (stageLoreText) stageLoreText.textContent = state.roundLore || '';
+      }
       return;
     }
 
@@ -171,7 +194,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const status = state.status;
     if (!q) return;
 
-    stageCategory.textContent = q.isPractice ? 'PRACTICE QUESTION' : `ROUND ${state.currentRound}: ${q.title || ''}`;
+    const isTiebreaker = Boolean(state.isTiebreaker || state.currentRound === 5 || q.isTiebreaker);
+    if (q.isPractice) {
+      stageCategory.textContent = 'PRACTICE QUESTION';
+    } else if (isTiebreaker) {
+      const qNum = state.questionNumber || (state.currentQuestionIndex + 1) || 1;
+      const totQ = state.totalRoundQuestions || 5;
+      stageCategory.textContent = `⚡ TIEBREAKER (${qNum} OF ${totQ}): ${q.title || ''}`;
+    } else {
+      stageCategory.textContent = `ROUND ${state.currentRound}: ${q.title || ''}`;
+    }
+
+    if (stageTiebreakerBanner) {
+      stageTiebreakerBanner.style.display = (!q.isPractice && isTiebreaker) ? 'inline-block' : 'none';
+      if (isTiebreaker) {
+        const bonus = state.speedBonusXp || q.speedBonusXp || 50;
+        stageTiebreakerBanner.textContent = `⚡ FIRST CORRECT = +${bonus} BONUS XP`;
+      }
+    }
     stagePrompt.textContent = q.prompt || 'Your call: Human or AI?';
 
     startCountdown(state.deadlineMs, state.isPaused, state.pausedRemainingMs);
@@ -246,6 +286,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (status === 'reveal' || status === 'practice_reveal' || status === 'showdown_reveal') {
       stageVerdictBox.style.display = 'block';
       stageVerdictText.textContent = q.answer || 'REVEALED';
+      if (stageSpeedBonusWinnerBadge) {
+        if (isTiebreaker && state.speedBonusWinner && state.speedBonusWinner.displayName) {
+          stageSpeedBonusWinnerBadge.style.display = 'inline-block';
+          if (stageSpeedBonusWinnerName) {
+            stageSpeedBonusWinnerName.textContent = state.speedBonusWinner.displayName;
+          }
+        } else {
+          stageSpeedBonusWinnerBadge.style.display = 'none';
+        }
+      }
       stageTellText.textContent = q.tell || '';
       stageProvenanceText.textContent = q.provenance ? `Provenance: ${q.provenance}` : '';
 
@@ -285,7 +335,14 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderLeaderboard(standings, isFinal) {
-    document.getElementById('stageLeaderboardTitle').textContent = isFinal ? '🏆 Final Championship Podium' : 'Current Standings';
+    const titleEl = document.getElementById('stageLeaderboardTitle');
+    if (titleEl) {
+      if (isFinal && lastRoundNumber === 5) {
+        titleEl.textContent = '⚡ Official Tiebreaker Championship Podium 🏆';
+      } else {
+        titleEl.textContent = isFinal ? '🏆 Final Championship Podium' : 'Current Standings';
+      }
+    }
     stageLeaderboardRows.innerHTML = '';
 
     const maxScore = standings[0]?.balance || 100;

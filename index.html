@@ -119,6 +119,12 @@
           <span id="questionTimer" class="timer-pill">25s</span>
         </div>
 
+        <!-- Tiebreaker Speed Bonus Callout Banner (Only visible in Round 5 Tiebreaker) -->
+        <div id="tiebreakerSpeedBadge" style="display: none; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(135deg, rgba(255, 181, 71, 0.18), rgba(110, 231, 249, 0.14)); border: 1px solid var(--accent-gold); border-radius: var(--radius-sm); padding: 8px 14px; margin-bottom: 14px; font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; color: var(--accent-gold); text-align: center;">
+          <span>⚡</span>
+          <span id="tiebreakerSpeedBadgeText">TIEBREAKER · FIRST CORRECT ANSWER WINS +50 BONUS XP (+150 XP TOTAL)</span>
+        </div>
+
         <h2 id="questionPrompt" class="question-prompt">Was this image photographed or generated using AI?</h2>
 
         <!-- Media Display (Image / Audio) -->
@@ -311,7 +317,9 @@
           <li style="margin-bottom: 8px;"><strong>Correct Answer:</strong> +100 XP. Incorrect: 0 XP.</li>
           <li style="margin-bottom: 8px;"><strong>Forensic Hints:</strong> Spend 25 XP to unlock a clue before submitting. Max 1 hint per question.</li>
           <li style="margin-bottom: 8px;"><strong>One Submission:</strong> Once you tap your choice, your answer is locked in.</li>
-          <li style="margin-bottom: 8px;"><strong>No Speed Bonus:</strong> Accuracy and careful inspection are all that count.</li>
+          <li style="margin-bottom: 8px;"><strong>Rounds 1–3:</strong> Accuracy only (+100 XP, no speed bonus).</li>
+          <li style="margin-bottom: 8px;"><strong>Round 4 (The Human Factor):</strong> Live creative showdown just for fun (unscored).</li>
+          <li style="margin-bottom: 8px;"><strong>Round 5 (Tiebreaker · 5 Qs):</strong> +100 XP for getting it right + <strong>+50 Bonus XP</strong> for the <strong>first person</strong> to answer correctly (+150 XP total)!</li>
         </ul>
         <button id="dismissRulesBtn" class="btn btn-secondary" style="margin-top: 10px;">Got it!</button>
       </div>
@@ -393,6 +401,7 @@
           <button id="hStartRound2Btn" class="btn btn-outline" style="font-size: 13px;">Start Round 2</button>
           <button id="hStartRound3Btn" class="btn btn-outline" style="font-size: 13px;">Start Round 3</button>
           <button id="hStartRound4Btn" class="btn btn-outline" style="font-size: 13px;">Start Round 4</button>
+          <button id="hStartRound5Btn" class="btn btn-outline" style="font-size: 13px; border-color: var(--accent-gold); color: var(--accent-gold); grid-column: span 2; font-weight: 700;">⚡ Start Tiebreaker (5 Qs · Speed Bonus)</button>
         </div>
 
         <div class="host-action-grid">

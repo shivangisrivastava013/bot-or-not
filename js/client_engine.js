@@ -649,6 +649,100 @@ const CLIENT_COMPETITION_PACK = {
       "isUnscored": true,
       "prompt": "Write an apology from a campus robot caught stealing everyone's fries. Maximum 60 words. Include an excuse, an apology, and a promise to change.",
       "backupAiResponse": "Beep boop. Deepest apologies to the cafeteria patrons. My optical sensors misclassified golden crispy potato batons as critical system thermal conductors. Consuming them was an unintended recursive error. I vow to undergo intensive caloric recalibration and henceforth consume only electricity."
+    },
+    {
+      "roundNumber": 5,
+      "title": "Sudden-Death Tiebreaker",
+      "subtitle": "Five lightning questions. Correct = +100 XP \u00b7 First correct = +50 Bonus XP!",
+      "historicalContext": "When points align at the top of the leaderboard, speed meets forensic precision. Welcome to the 5-question Sudden-Death Tiebreaker! Every correct judgment awards +100 XP, and the fastest player to submit the right answer earns an extra +50 Speed Bonus XP (+150 XP total). No hints allowed\u2014trust your instincts and strike first!",
+      "timeLimitSeconds": 20,
+      "isTiebreaker": true,
+      "speedBonusXp": 50,
+      "questions": [
+        {
+          "id": "tb_q1",
+          "subject": "Sleeping tabby cat on sofa",
+          "type": "image",
+          "prompt": "\u26a1 TIEBREAKER 1/5: Was this image photographed or generated using AI?",
+          "mediaId": "img_cat_res01",
+          "options": [
+            "Photographed",
+            "AI-generated"
+          ],
+          "answer": "AI-generated",
+          "hint": "Inspect the paw pads on the extended front paw closely.",
+          "tell": "AI-generated: Look at the extended left paw\u2014it displays extra pink toe pads and extra partial digits along the inner wrist, a classic anatomical AI hallucination.",
+          "provenance": "Synthesized neural image (Midjourney v6) with anatomical paw-pad tell.",
+          "origin": "AI"
+        },
+        {
+          "id": "tb_q2",
+          "type": "text",
+          "brief": "Reflection on living deliberately",
+          "prompt": "\u26a1 TIEBREAKER 2/5: Which passage was written by a human?",
+          "passageA": "I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach, and not, when I came to die, discover that I had not lived.",
+          "passageB": "I retreated to the quiet of the forest because I longed to live with intention, to strip life down to what truly matters and uncover its deepest wisdom, so that at my journey's end I would not feel I had squandered my days.",
+          "options": [
+            "Passage 1",
+            "Passage 2"
+          ],
+          "humanAuthor": "Passage 1",
+          "answer": "Passage 1",
+          "hint": "Notice 19th-century rhetorical cadence versus modern motivational phrasing ('live with intention').",
+          "tell": "Passage 1 is Henry David Thoreau's authentic prose from Walden (1854). Passage 2 modernizes the phrasing into typical AI self-help diction.",
+          "provenance": "Passage 1: Henry David Thoreau (Walden, 1854); Passage 2: GPT-4 paraphrase."
+        },
+        {
+          "id": "tb_q3",
+          "type": "audio",
+          "subject": "Sudden-death countdown announcement",
+          "prompt": "\u26a1 TIEBREAKER 3/5: Is this a human recording or a synthetic voice?",
+          "mediaId": "audio_tb_03",
+          "options": [
+            "Human recording",
+            "AI-generated voice"
+          ],
+          "answer": "AI-generated voice",
+          "script": "Sudden death round activated. Accuracy still comes first, but the fastest correct judgment takes the bonus points. Lock in your instinct now!",
+          "hint": "Listen to the studio silence between words and uniform British cadence.",
+          "tell": "AI-generated voice (RyanNeural): Crisp British diction with mathematically even rhythm and complete absence of physical microphone pop or room noise.",
+          "provenance": "Neural speech synthesis (Microsoft Azure RyanNeural).",
+          "origin": "AI"
+        },
+        {
+          "id": "tb_q4",
+          "subject": "Cappuccino with latte heart on wooden table",
+          "type": "image",
+          "prompt": "\u26a1 TIEBREAKER 4/5: Was this image photographed or generated using AI?",
+          "mediaId": "img_tb_04",
+          "options": [
+            "Photographed",
+            "AI-generated"
+          ],
+          "answer": "Photographed",
+          "hint": "Examine the brushed metal reflection on the spoon and micro-bubbles in the crema.",
+          "tell": "Photographed: Genuine macro shot showing authentic espresso micro-foam bubbles, natural anisotropic metal reflections on the spoon, and real porcelain rim wear.",
+          "provenance": "Verified photograph: Cappuccino at Sightglass Coffee (Wikimedia Commons CC-BY).",
+          "origin": "HUMAN"
+        },
+        {
+          "id": "tb_q5",
+          "type": "text",
+          "brief": "Stoic reflection on character and inner calm",
+          "prompt": "\u26a1 TIEBREAKER 5/5: Which passage was written by a human?",
+          "passageA": "Discontinue unproductive theoretical debates regarding the optimal attributes of an ethical individual. Instead, operationalize those moral standards immediately in your daily behavioral output, recognizing that sustainable serenity originates internally.",
+          "passageB": "Waste no more time arguing about what a good man should be. Be one. Look within. Within is the fountain of good, and it will ever bubble up, if thou wilt ever dig.",
+          "options": [
+            "Passage 1",
+            "Passage 2"
+          ],
+          "humanAuthor": "Passage 2",
+          "answer": "Passage 2",
+          "hint": "Look for blunt, timeless aphoristic clarity versus corporate systems terminology ('operationalize', 'behavioral output').",
+          "tell": "Passage 2 is Marcus Aurelius in Meditations (2nd century CE). Passage 1 translates Stoic directness into clinical corporate buzzwords.",
+          "provenance": "Passage 2: Marcus Aurelius (Meditations); Passage 1: Generated by Claude 3.5 Sonnet."
+        }
+      ]
     }
   ],
   "reserves": [
@@ -839,13 +933,41 @@ const ClientScoringEngine = {
     return { success: true, balance: newBalance };
   },
 
-  async submitAnswer(sessionId, playerId, questionId, chosenOption, isCorrect, actionId, isUnscored = false) {
+  async submitAnswer(sessionId, playerId, questionId, chosenOption, isCorrect, actionId, isUnscored = false, isTiebreaker = false, speedBonusXp = 50) {
     const key = sessionId + ':' + playerId + ':' + questionId;
     const isPracticeQ = questionId.startsWith('practice_');
     if (!isPracticeQ && this.submissions.has(key)) {
       return { success: false, reason: 'One locked submission per question. Answer already recorded.' };
     }
-    this.submissions.set(key, { sessionId, playerId, questionId, chosenOption, isCorrect, actionId });
+
+    let isFirstCorrect = false;
+    let earnedBonusXp = 0;
+
+    if (!isPracticeQ && !isUnscored && isTiebreaker && isCorrect) {
+      let alreadyClaimed = false;
+      for (const s of this.submissions.values()) {
+        if (s.sessionId === sessionId && s.questionId === questionId && s.isFirstCorrect) {
+          alreadyClaimed = true;
+          break;
+        }
+      }
+      if (!alreadyClaimed) {
+        isFirstCorrect = true;
+        earnedBonusXp = speedBonusXp || 50;
+      }
+    }
+
+    this.submissions.set(key, {
+      sessionId,
+      playerId,
+      questionId,
+      chosenOption,
+      isCorrect,
+      isFirstCorrect,
+      speedBonusXp: earnedBonusXp,
+      submittedAt: Date.now(),
+      actionId
+    });
 
     // In practice mode or unscored rounds (like Round 4 fun showdown), do not affect competition XP ledger
     if (isPracticeQ || isUnscored) {
@@ -855,6 +977,8 @@ const ClientScoringEngine = {
         chosenOption,
         isCorrect,
         deltaXp: 0,
+        isFirstCorrect: false,
+        speedBonusXp: 0,
         balance: currentScore.balance,
         isUnscored: true
       };
@@ -862,10 +986,12 @@ const ClientScoringEngine = {
 
     // Credit points immediately once player chooses an answer
     const currentScore = this.getPlayerScore(sessionId, playerId);
-    let deltaXp = isCorrect ? 100 : 0;
-    let newBalance = currentScore.balance + deltaXp;
+    const baseDelta = isCorrect ? 100 : 0;
+    const deltaXp = baseDelta + earnedBonusXp;
+    let newBalance = currentScore.balance;
 
     if (isCorrect) {
+      newBalance += 100;
       this.ledger.push({
         sessionId,
         playerId,
@@ -876,20 +1002,38 @@ const ClientScoringEngine = {
         actionId,
         createdAt: Date.now()
       });
+
+      if (isFirstCorrect && earnedBonusXp > 0) {
+        newBalance += earnedBonusXp;
+        this.ledger.push({
+          sessionId,
+          playerId,
+          questionId,
+          deltaXp: earnedBonusXp,
+          balanceAfter: newBalance,
+          reason: 'TIEBREAKER_SPEED_BONUS',
+          actionId,
+          createdAt: Date.now()
+        });
+      }
     }
 
     return {
       success: true,
       chosenOption,
       isCorrect,
+      isFirstCorrect,
+      speedBonusXp: earnedBonusXp,
       deltaXp,
       balance: newBalance
     };
   },
 
-  async processReveal(sessionId, questionId) {
+  async processReveal(sessionId, questionId, isTiebreaker = false, speedBonusXp = 50) {
+    let firstCorrectSub = null;
     for (const sub of this.submissions.values()) {
       if (sub.sessionId === sessionId && sub.questionId === questionId && sub.isCorrect) {
+        if (!firstCorrectSub) firstCorrectSub = sub;
         const alreadyAwarded = this.ledger.some(l => l.sessionId === sessionId && l.playerId === sub.playerId && l.questionId === questionId && l.reason === 'CORRECT_ANSWER');
         if (!alreadyAwarded) {
           const s = this.getPlayerScore(sessionId, sub.playerId);
@@ -904,6 +1048,24 @@ const ClientScoringEngine = {
             createdAt: Date.now()
           });
         }
+      }
+    }
+
+    if (isTiebreaker && firstCorrectSub && speedBonusXp > 0) {
+      firstCorrectSub.isFirstCorrect = true;
+      firstCorrectSub.speedBonusXp = speedBonusXp;
+      const bonusAwarded = this.ledger.some(l => l.sessionId === sessionId && l.questionId === questionId && l.reason === 'TIEBREAKER_SPEED_BONUS');
+      if (!bonusAwarded) {
+        const s = this.getPlayerScore(sessionId, firstCorrectSub.playerId);
+        this.ledger.push({
+          sessionId,
+          playerId: firstCorrectSub.playerId,
+          questionId,
+          deltaXp: speedBonusXp,
+          balanceAfter: s.balance + speedBonusXp,
+          reason: 'TIEBREAKER_SPEED_BONUS',
+          createdAt: Date.now()
+        });
       }
     }
   },
@@ -921,6 +1083,18 @@ const ClientScoringEngine = {
           reason: 'VOID_REVERSAL',
           createdAt: Date.now()
         });
+        if (sub.isFirstCorrect && sub.speedBonusXp > 0) {
+          const s2 = this.getPlayerScore(sessionId, sub.playerId);
+          this.ledger.push({
+            sessionId,
+            playerId: sub.playerId,
+            questionId,
+            deltaXp: -sub.speedBonusXp,
+            balanceAfter: s2.balance - sub.speedBonusXp,
+            reason: 'VOID_REVERSAL',
+            createdAt: Date.now()
+          });
+        }
       }
     }
     for (const hint of this.hints.values()) {
@@ -980,7 +1154,7 @@ class ClientGameManager {
     if (status === 'practice_active' || status === 'practice_reveal') {
       return this.practiceSuite[this.practiceIndex] || this.practiceSuite[0];
     }
-    if (currentRound >= 1 && currentRound <= 3) {
+    if ((currentRound >= 1 && currentRound <= 3) || currentRound === 5) {
       return structuredRounds[currentRound - 1]?.questions[currentQuestionIndex] || null;
     }
     if (currentRound === 4) {
@@ -1128,25 +1302,40 @@ class ClientGameManager {
 
   async revealAnswer() {
     const q = this.getActiveQuestion();
+    const roundObj = (this.session.currentRound >= 1 && this.session.currentRound <= 5)
+      ? this.session.structuredRounds[this.session.currentRound - 1]
+      : null;
+    const isTiebreaker = Boolean(roundObj?.isTiebreaker || this.session.currentRound === 5);
+
     this.session.status = 'reveal';
     this.session.revision++;
-    if (q && !q.isPractice) {
-      await ClientScoringEngine.processReveal(this.session.id, q.id);
+    if (q && !q.isPractice && !roundObj?.isUnscored) {
+      await ClientScoringEngine.processReveal(
+        this.session.id,
+        q.id,
+        isTiebreaker,
+        roundObj?.speedBonusXp || 50
+      );
     }
     this.broadcastState();
   }
 
   async nextQuestion() {
     const { currentRound, currentQuestionIndex, structuredRounds } = this.session;
-    if (currentRound >= 1 && currentRound <= 3) {
+    if ((currentRound >= 1 && currentRound <= 3) || currentRound === 5) {
       const round = structuredRounds[currentRound - 1];
       if (currentQuestionIndex + 1 < round.questions.length) {
         this.session.currentQuestionIndex++;
         this.startPreparationCountdown();
       } else {
-        this.session.status = 'round_standings';
-        if (currentRound === 3) {
+        if (currentRound === 5) {
+          this.session.status = 'finished';
           this.session.isFinalStandings = true;
+        } else {
+          this.session.status = 'round_standings';
+          if (currentRound === 3) {
+            this.session.isFinalStandings = true;
+          }
         }
         this.session.revision++;
         this.broadcastState();
@@ -1183,14 +1372,32 @@ class ClientGameManager {
 
   getAudienceSafeState() {
     const { status, pin, currentRound, currentQuestionIndex, deadlineMs, isPaused, pausedRemainingMs, revision, structuredRounds } = this.session;
-    const roundObj = (currentRound >= 1 && currentRound <= 4) ? structuredRounds[currentRound - 1] : null;
+    const roundObj = (currentRound >= 1 && currentRound <= 5) ? structuredRounds[currentRound - 1] : null;
     const q = this.getActiveQuestion();
     const isUnscored = Boolean(q?.isUnscored || roundObj?.isUnscored || currentRound === 4);
+    const isTiebreaker = Boolean(roundObj?.isTiebreaker || currentRound === 5);
+    const speedBonusXp = isTiebreaker ? (roundObj?.speedBonusXp || 50) : 0;
+
+    let speedBonusWinner = null;
+    if (isTiebreaker && status === 'reveal' && q) {
+      for (const sub of ClientScoringEngine.submissions.values()) {
+        if (sub.sessionId === this.session.id && sub.questionId === q.id && sub.isFirstCorrect) {
+          const pObj = this.players.get(sub.playerId);
+          speedBonusWinner = {
+            playerId: sub.playerId,
+            displayName: pObj ? pObj.display_name : 'Fastest Player',
+            bonusXp: sub.speedBonusXp || speedBonusXp
+          };
+          break;
+        }
+      }
+    }
+
     let safeQ = null;
     if (q) {
       safeQ = {
         id: q.id || 'q_active',
-        title: q.title || (q.subject ? 'Subject: ' + q.subject : 'Question ' + (currentQuestionIndex + 1)),
+        title: q.title || (q.subject ? 'Subject: ' + q.subject : (q.brief ? 'Prompt: ' + q.brief : 'Question ' + (currentQuestionIndex + 1))),
         type: q.type || (currentRound === 4 ? 'showdown' : 'image'),
         prompt: q.prompt,
         options: q.options || ['Photographed', 'AI-generated'],
@@ -1203,12 +1410,17 @@ class ClientGameManager {
         isPractice: Boolean(q.isPractice),
         practiceIndex: this.practiceIndex,
         totalPractice: this.practiceSuite.length,
-        isUnscored: isUnscored
+        isUnscored: isUnscored,
+        isTiebreaker: isTiebreaker,
+        speedBonusXp: speedBonusXp
       };
       if (status === 'reveal' || status === 'practice_reveal') {
         safeQ.answer = q.answer;
         safeQ.tell = q.tell;
         safeQ.provenance = q.provenance;
+        if (speedBonusWinner) {
+          safeQ.speedBonusWinner = speedBonusWinner;
+        }
       }
     }
 
@@ -1238,6 +1450,11 @@ class ClientGameManager {
       roundSubtitle: roundObj?.subtitle || null,
       roundLore: roundObj?.historicalContext || null,
       isUnscored: isUnscored,
+      isTiebreaker: isTiebreaker,
+      speedBonusXp: speedBonusXp,
+      speedBonusWinner: speedBonusWinner,
+      questionNumber: currentQuestionIndex + 1,
+      totalRoundQuestions: roundObj?.questions?.length || 0,
       isFinalStandings: Boolean(this.session.isFinalStandings),
       deadlineMs,
       serverTime: Date.now(),
@@ -1262,6 +1479,8 @@ class ClientGameManager {
     let hasSubmitted = false;
     let submittedOption = null;
     let isCorrectChoice = false;
+    let isFirstCorrectChoice = false;
+    let speedBonusEarnedChoice = 0;
     let deltaXpChoice = 0;
     let hasHint = false;
     let hintText = null;
@@ -1274,7 +1493,9 @@ class ClientGameManager {
         hasSubmitted = true;
         submittedOption = sub.chosenOption;
         isCorrectChoice = Boolean(sub.isCorrect);
-        deltaXpChoice = (sub.isCorrect && !isUnscored) ? 100 : 0;
+        isFirstCorrectChoice = Boolean(sub.isFirstCorrect);
+        speedBonusEarnedChoice = (!isUnscored && sub.isFirstCorrect) ? (sub.speedBonusXp || safe.speedBonusXp || 50) : 0;
+        deltaXpChoice = (sub.isCorrect && !isUnscored) ? (100 + speedBonusEarnedChoice) : 0;
       }
       const hintKey = this.session.id + ':' + playerId + ':' + q.id;
       if (ClientScoringEngine.hints.has(hintKey)) {
@@ -1287,11 +1508,16 @@ class ClientGameManager {
     if ((safe.status === 'reveal' || safe.status === 'practice_reveal') && q) {
       const isCorrect = (submittedOption === q.answer);
       const isUnscored = Boolean(safe.isUnscored || q.isPractice);
+      const speedBonusEarned = Boolean(!isUnscored && safe.isTiebreaker && isCorrect && isFirstCorrectChoice);
+      const speedBonusXp = speedBonusEarned ? (speedBonusEarnedChoice || safe.speedBonusXp || 50) : 0;
       result = {
         isCorrect,
         submittedOption,
         correctAnswer: q.answer,
-        deltaXp: (isCorrect && !isUnscored) ? 100 : 0,
+        deltaXp: (isCorrect && !isUnscored) ? (100 + speedBonusXp) : 0,
+        speedBonusEarned,
+        speedBonusXp,
+        speedBonusWinner: safe.speedBonusWinner || null,
         balance: score.balance,
         rank: myStanding.rank,
         totalPlayers: standings.length,
@@ -1309,6 +1535,8 @@ class ClientGameManager {
         hasSubmitted,
         submittedOption,
         isCorrect: isCorrectChoice,
+        isFirstCorrect: isFirstCorrectChoice,
+        speedBonusXp: speedBonusEarnedChoice,
         deltaXp: deltaXpChoice,
         hasHint,
         hintText,

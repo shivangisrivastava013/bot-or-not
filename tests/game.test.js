@@ -20,10 +20,12 @@ test('Game Engine State Machine Tests', async (t) => {
     assert.ok(session.id);
     assert.strictEqual(session.pin.length, 6);
     assert.strictEqual(session.status, 'lobby');
-    assert.strictEqual(session.structuredRounds.length, 4);
+    assert.strictEqual(session.structuredRounds.length, 5);
     assert.strictEqual(session.structuredRounds[0].questions.length, 12);
     assert.strictEqual(session.structuredRounds[1].questions.length, 12);
     assert.strictEqual(session.structuredRounds[2].questions.length, 12);
+    assert.strictEqual(session.structuredRounds[4].questions.length, 5);
+    assert.strictEqual(session.structuredRounds[4].isTiebreaker, true);
   });
 
   await t.test('Player joins session and starting balance is 100 XP', async () => {
@@ -108,6 +110,45 @@ test('Game Engine State Machine Tests', async (t) => {
 
     await gm.revealShowdown();
     assert.strictEqual(gm.session.status, 'showdown_reveal');
+  });
+
+  await t.test('Round 5 Tiebreaker awards +50 bonus XP to first correct answer', async () => {
+    gm.session.joiningClosed = false;
+    const p1 = await gm.joinPlayer(session.pin, 'SpeedyAlice');
+    const p2 = await gm.joinPlayer(session.pin, 'CarefulBob');
+    const p3 = await gm.joinPlayer(session.pin, 'TooFastWrong');
+
+    await gm.startRoundIntro(5);
+    assert.strictEqual(gm.session.currentRound, 5);
+    assert.strictEqual(gm.session.status, 'round_intro');
+
+    await gm.launchCurrentQuestion();
+    assert.strictEqual(gm.session.status, 'question_active');
+    const q = gm.getActiveQuestion();
+    assert.strictEqual(q.id, 'tb_q1');
+
+    // Wrong answer submitted earliest must NOT claim the speed bonus
+    const wrongOpt = q.options.find(o => o !== q.answer);
+    await require('../server/scoring').submitAnswer(session.id, p3.player.id, q.id, wrongOpt, false);
+    await require('../server/scoring').submitAnswer(session.id, p1.player.id, q.id, q.answer, true);
+    await require('../server/scoring').submitAnswer(session.id, p2.player.id, q.id, q.answer, true);
+
+    await gm.revealAnswer();
+    assert.strictEqual(gm.session.status, 'reveal');
+
+    const safe = await gm.getAudienceSafeState();
+    assert.strictEqual(safe.isTiebreaker, true);
+    assert.ok(safe.speedBonusWinner);
+    assert.strictEqual(safe.speedBonusWinner.playerId, p1.player.id);
+    assert.strictEqual(safe.speedBonusWinner.bonusXp, 50);
+
+    const s1 = await require('../server/scoring').getPlayerScore(session.id, p1.player.id);
+    const s2 = await require('../server/scoring').getPlayerScore(session.id, p2.player.id);
+    const s3 = await require('../server/scoring').getPlayerScore(session.id, p3.player.id);
+    assert.strictEqual(s1.balance, 250); // 100 start + 100 correct + 50 speed bonus
+    assert.strictEqual(s2.balance, 200); // 100 start + 100 correct
+    assert.strictEqual(s3.balance, 100); // 100 start + 0 wrong
+    gm.clearTimers();
   });
 
   await t.test('Ends game cleanly', async () => {

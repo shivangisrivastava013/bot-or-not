@@ -61,6 +61,8 @@ class PlayerClient {
 
     this.questionCategory = document.getElementById('questionCategory');
     this.questionTimer = document.getElementById('questionTimer');
+    this.tiebreakerSpeedBadge = document.getElementById('tiebreakerSpeedBadge');
+    this.tiebreakerSpeedBadgeText = document.getElementById('tiebreakerSpeedBadgeText');
     this.questionPrompt = document.getElementById('questionPrompt');
     this.mediaContainer = document.getElementById('mediaContainer');
     this.questionImage = document.getElementById('questionImage');
@@ -457,7 +459,28 @@ class PlayerClient {
       }
     }
 
-    this.questionCategory.textContent = isPractice ? (q.title || 'PRACTICE QUESTION') : `ROUND ${state.currentRound}: ${q.title || ''}`;
+    const isTiebreaker = Boolean(state.isTiebreaker || state.currentRound === 5 || q?.isTiebreaker);
+    if (isPractice) {
+      this.questionCategory.textContent = q.title || 'PRACTICE QUESTION';
+    } else if (isTiebreaker) {
+      const qNum = state.questionNumber || (state.currentQuestionIndex + 1) || 1;
+      const totQ = state.totalRoundQuestions || 5;
+      this.questionCategory.textContent = `⚡ TIEBREAKER (${qNum} OF ${totQ}): ${q.title || ''}`;
+    } else {
+      this.questionCategory.textContent = `ROUND ${state.currentRound}: ${q.title || ''}`;
+    }
+
+    if (this.tiebreakerSpeedBadge) {
+      if (!isPractice && isTiebreaker) {
+        this.tiebreakerSpeedBadge.style.display = 'flex';
+        const bonus = state.speedBonusXp || q.speedBonusXp || 50;
+        if (this.tiebreakerSpeedBadgeText) {
+          this.tiebreakerSpeedBadgeText.textContent = `TIEBREAKER · FIRST CORRECT ANSWER WINS +${bonus} BONUS XP (+${100 + bonus} XP TOTAL)`;
+        }
+      } else {
+        this.tiebreakerSpeedBadge.style.display = 'none';
+      }
+    }
     this.questionPrompt.textContent = q.prompt || 'Your call: Human or AI?';
 
     if (!isPractice) {
@@ -555,8 +578,8 @@ class PlayerClient {
       }
     }
 
-    // 3. Hint Section
-    if ((state.currentRound === 4 && !isPractice) || status === 'reveal' || status === 'practice_reveal') {
+    // 3. Hint Section (Disabled in Round 4 Showdown and Round 5 Speed Tiebreaker)
+    if (((state.currentRound === 4 || state.currentRound === 5 || isTiebreaker) && !isPractice) || status === 'reveal' || status === 'practice_reveal') {
       this.hintSection.style.display = 'none';
     } else {
       this.hintSection.style.display = 'block';
@@ -608,6 +631,8 @@ class PlayerClient {
       this.showLockConfirmation(player.submittedOption, {
         balance: player.balance,
         isCorrect: player.isCorrect,
+        isFirstCorrect: player.isFirstCorrect,
+        speedBonusXp: player.speedBonusXp,
         deltaXp: player.deltaXp
       });
     } else {
@@ -627,10 +652,23 @@ class PlayerClient {
           this.resultHeadline.textContent = res.isCorrect ? '🎉 Correct! (Practice · Unscored)' : 'Nice try! (Practice · Unscored)';
           this.resultHeadline.style.color = res.isCorrect ? 'var(--accent-green)' : 'var(--accent-gold)';
           this.resultStats.textContent = 'Practice never affects your competition XP balance.';
+        } else if (res.isUnscored || state.currentRound === 4) {
+          this.resultHeadline.textContent = res.isCorrect ? '🎉 Spot on! (Fun Finale · Unscored)' : 'Thanks for playing! (Fun Finale · Unscored)';
+          this.resultHeadline.style.color = 'var(--accent-cyan)';
+          this.resultStats.textContent = `Tournament Balance: ${res.balance} XP · Rank: ${res.rank} of ${res.totalPlayers}`;
+        } else if (res.speedBonusEarned) {
+          const bonusVal = res.speedBonusXp || 50;
+          this.resultHeadline.textContent = `⚡ FIRST CORRECT! +${res.deltaXp || (100 + bonusVal)} XP (+${bonusVal} Bonus!)`;
+          this.resultHeadline.style.color = 'var(--accent-gold)';
+          this.resultStats.textContent = `Balance: ${res.balance} XP · Rank: ${res.rank} of ${res.totalPlayers}`;
         } else {
           this.resultHeadline.textContent = res.isCorrect ? 'Correct! +100 XP' : 'Incorrect (0 XP)';
           this.resultHeadline.style.color = res.isCorrect ? 'var(--accent-green)' : 'var(--accent-red)';
-          this.resultStats.textContent = `Balance: ${res.balance} XP · Rank: ${res.rank} of ${res.totalPlayers}`;
+          let statsLine = `Balance: ${res.balance} XP · Rank: ${res.rank} of ${res.totalPlayers}`;
+          if (res.speedBonusWinner && res.speedBonusWinner.displayName) {
+            statsLine += ` · ⚡ Speed Bonus (+${res.speedBonusWinner.bonusXp || 50} XP): ${res.speedBonusWinner.displayName}`;
+          }
+          this.resultStats.textContent = statsLine;
         }
 
         if (this.lastPlayedReveal !== (q.id + '_' + status)) {
@@ -772,7 +810,13 @@ class PlayerClient {
       this.lockedCurrentScore.textContent = currentScore;
     }
     if (this.lockedScoreDelta) {
-      if (res?.isCorrect) {
+      this.lockedScoreDelta.style.background = '';
+      this.lockedScoreDelta.style.color = '';
+      this.lockedScoreDelta.style.borderColor = '';
+      if (res?.isFirstCorrect) {
+        this.lockedScoreDelta.textContent = `⚡ FIRST CORRECT! +${res.deltaXp || 150} XP (+${res.speedBonusXp || 50} Bonus!)`;
+        this.lockedScoreDelta.className = 'score-delta-pill correct';
+      } else if (res?.isCorrect) {
         this.lockedScoreDelta.textContent = `+${res.deltaXp || 100} XP credited!`;
         this.lockedScoreDelta.className = 'score-delta-pill correct';
       } else if (res?.isCorrect === false) {
@@ -781,6 +825,13 @@ class PlayerClient {
       } else {
         this.lockedScoreDelta.textContent = 'Answer recorded';
         this.lockedScoreDelta.className = 'score-delta-pill';
+      }
+      if (res && (res.isUnscored || this.currentState?.isUnscored || this.currentState?.currentRound === 4)) {
+        this.lockedScoreDelta.className = 'score-delta-pill';
+        this.lockedScoreDelta.style.background = 'rgba(110, 231, 249, 0.15)';
+        this.lockedScoreDelta.style.color = 'var(--accent-cyan)';
+        this.lockedScoreDelta.style.borderColor = 'rgba(110, 231, 249, 0.3)';
+        this.lockedScoreDelta.textContent = 'Unscored · Live Showdown for Fun';
       }
     }
   }

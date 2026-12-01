@@ -1,6 +1,6 @@
 {
   "id": "official_gwics_v1",
-  "name": "BOT OR NOT? \u00b7 GWiCS Championship Pack",
+  "name": "BOT OR NOT? · GWiCS Championship Pack",
   "version": "2.0.0",
   "author": "Graduate Women in Computing Society (GWiCS)",
   "practiceQuestion": {
@@ -25,7 +25,7 @@
       "roundNumber": 1,
       "title": "Reality Check",
       "subtitle": "Twelve images. Can you identify their origin?",
-      "historicalContext": "Computer-made images have a long history. In 1968, artist Harold Cohen began developing AARON at UC San Diego\u2014a program that autonomously generated visual artwork. Cohen explored how machine code could interact with physical artistic composition. Today, can you distinguish genuine camera captures from synthetic pixels across 12 challenges?",
+      "historicalContext": "Computer-made images have a long history. In 1968, artist Harold Cohen began developing AARON at UC San Diego—a program that autonomously generated visual artwork. Cohen explored how machine code could interact with physical artistic composition. Today, can you distinguish genuine camera captures from synthetic pixels across 12 challenges?",
       "timeLimitSeconds": 25,
       "questions": [
         {
@@ -88,8 +88,8 @@
           ],
           "answer": "Photographed",
           "hint": "Inspect the open textbook formulas, readable laptop textbook title, and handwritten margin notes.",
-          "tell": "Photographed: Genuine engineering study session\u2014the laptop screen shows a real textbook title ('Principles of Electric Machines'), open pages feature authentic mathematical formulas and circuit diagrams, and notes contain real handwriting.",
-          "provenance": "Verified authentic photograph: 'A Student\u2019s Reading Table in a home' (Wikimedia Commons CC-BY-SA 4.0).",
+          "tell": "Photographed: Genuine engineering study session—the laptop screen shows a real textbook title ('Principles of Electric Machines'), open pages feature authentic mathematical formulas and circuit diagrams, and notes contain real handwriting.",
+          "provenance": "Verified authentic photograph: 'A Student’s Reading Table in a home' (Wikimedia Commons CC-BY-SA 4.0).",
           "origin": "HUMAN"
         },
         {
@@ -121,7 +121,7 @@
           "answer": "Photographed",
           "hint": "Do not assume that an unusual angle or strange lens perspective automatically means AI.",
           "tell": "Photographed: Reality can look weirder than AI. The distorted geometric reflection is an actual architectural faceted glass curtain wall on the Freiburg University Library reflecting surrounding historic buildings.",
-          "provenance": "Verified authentic photograph: Universit\u00e4tsbibliothek Freiburg faceted glass facade (Wikimedia Commons CC-BY-SA 4.0).",
+          "provenance": "Verified authentic photograph: Universitätsbibliothek Freiburg faceted glass facade (Wikimedia Commons CC-BY-SA 4.0).",
           "origin": "HUMAN"
         },
         {
@@ -184,7 +184,7 @@
           ],
           "answer": "Photographed",
           "hint": "Inspect the architectural symmetry, brass lamp construction, and individual book spines along the balconies.",
-          "tell": "Photographed: Authentic historic reading room at Karl-Franzens-Universit\u00e4t Graz with real book bindings, physical brass mushroom lamps, and genuine architectural ornamentation.",
+          "tell": "Photographed: Authentic historic reading room at Karl-Franzens-Universität Graz with real book bindings, physical brass mushroom lamps, and genuine architectural ornamentation.",
           "provenance": "Verified photograph: Graz University Library Reading Room (Wikimedia Commons CC-BY-SA).",
           "origin": "HUMAN"
         },
@@ -226,7 +226,7 @@
       "roundNumber": 2,
       "title": "Between the Lines",
       "subtitle": "Words can suggest personality and intention. Which passage was written by a human?",
-      "historicalContext": "In 1966, MIT's Joseph Weizenbaum created ELIZA, an early conversational program that convinced many humans it possessed empathy through simple pattern matching. In 1991, the Loebner Prize began formalizing annual Turing tests for text. In this round, can you detect genuine human expression\u2014from ancient sacred scriptures to heartfelt student notes\u2014against machine synthesis?",
+      "historicalContext": "In 1966, MIT's Joseph Weizenbaum created ELIZA, an early conversational program that convinced many humans it possessed empathy through simple pattern matching. In 1991, the Loebner Prize began formalizing annual Turing tests for text. In this round, can you detect genuine human expression—from ancient sacred scriptures to heartfelt student notes—against machine synthesis?",
       "timeLimitSeconds": 40,
       "questions": [
         {
@@ -273,7 +273,7 @@
           ],
           "humanAuthor": "Passage 1",
           "answer": "Passage 1",
-          "hint": "Evaluate the interpersonal tone\u2014does it sound like a friend or an 18th-century narrator?",
+          "hint": "Evaluate the interpersonal tone—does it sound like a friend or an 18th-century narrator?",
           "tell": "Passage 1 refers to specific mutual experiences (recursion trees, matcha), while Passage 2 speaks in grandiose archaic phrases.",
           "provenance": "Passage 1 submitted by senior CS peer mentor; Passage 2 generated by Gemini 1.5 Pro."
         },
@@ -306,7 +306,7 @@
           "humanAuthor": "Passage 2",
           "answer": "Passage 2",
           "hint": "Check whether the unexpected find is a fantasy trope or an authentic small human moment.",
-          "tell": "Finding forgotten cash and a muffin receipt in a winter coat is an authentic human touch, whereas the mysterious music box is an omnipresent AI storytelling clich\u00e9.",
+          "tell": "Finding forgotten cash and a muffin receipt in a winter coat is an authentic human touch, whereas the mysterious music box is an omnipresent AI storytelling cliché.",
           "provenance": "Passage 2 submitted by undergraduate writer; Passage 1 generated by Mistral Large."
         },
         {
@@ -476,7 +476,7 @@
           ],
           "answer": "AI-generated voice",
           "script": "Hey, it's me. I'm kind of stuck right now and my phone's about to die. Can you call me back as soon as you get this? It's important.",
-          "hint": "Listen to the background ambiance\u2014is the acoustic room environment suspiciously silent?",
+          "hint": "Listen to the background ambiance—is the acoustic room environment suspiciously silent?",
           "tell": "A voicemail recorded in an emergency would carry ambient room reverberation and breath friction. This track has sterile digital silence between consonants.",
           "provenance": "Neural audio generation (GuyNeural).",
           "origin": "AI"
@@ -494,7 +494,7 @@
           "answer": "Human recording",
           "script": "Rapid-fire banter between newspaper editors discussing a major headline deadline.",
           "hint": "Listen for dynamic vocal inflections, overlapping human interruptions, and authentic vintage acoustic warmth.",
-          "tell": "Actors Cary Grant & Rosalind Russell in 'His Girl Friday' (1940)\u2014the quintessential masterclass in overlapping, spontaneous human speech dynamics that neural voice models cannot yet synthesize with natural spontaneity.",
+          "tell": "Actors Cary Grant & Rosalind Russell in 'His Girl Friday' (1940)—the quintessential masterclass in overlapping, spontaneous human speech dynamics that neural voice models cannot yet synthesize with natural spontaneity.",
           "provenance": "Authentic film audio clipping from 'His Girl Friday' (1940, Public Domain).",
           "origin": "HUMAN"
         },
@@ -561,7 +561,7 @@
           ],
           "answer": "AI-generated voice",
           "script": "Good afternoon passengers. Flight 842 with service to London Heathrow is now ready for general boarding at Gate B22. Please have your boarding pass and passport ready.",
-          "hint": "Listen to the British accent intonation\u2014does it lack the natural air pressure changes of a microphone gate speaker?",
+          "hint": "Listen to the British accent intonation—does it lack the natural air pressure changes of a microphone gate speaker?",
           "tell": "Neural speech model (SoniaNeural): Flawless British RP diction, but the acoustic space has no PA horn distortion or terminal ambient noise.",
           "provenance": "Synthesized with SoniaNeural model.",
           "origin": "AI"
@@ -629,7 +629,7 @@
           ],
           "answer": "AI-generated voice",
           "script": "A slight chance of scattered rain showers early this morning, giving way to bright sunshine by midday with a brisk westerly wind of fifteen miles per hour.",
-          "hint": "Listen to the tempo\u2014does the speaker maintain a perfectly constant pace without a single breath hesitation?",
+          "hint": "Listen to the tempo—does the speaker maintain a perfectly constant pace without a single breath hesitation?",
           "tell": "Neural speech model (AvaNeural): Ultra-smooth conversational cadence, but sentence rhythm has zero breathing deceleration.",
           "provenance": "Synthesized with AvaNeural speech model.",
           "origin": "AI"
@@ -639,13 +639,107 @@
     {
       "roundNumber": 4,
       "title": "The Human Factor",
-      "subtitle": "Live creative challenge. (Just for fun \u00b7 Unscored Finale)",
+      "subtitle": "Live creative challenge. (Just for fun · Unscored Finale)",
       "historicalContext": "You've analyzed images, dissected writing, and scrutinized voices across three scored rounds! The tournament championship rankings have been finalized at the end of Round 3. Now, welcome to our grand finale: a live creative duel under identical constraints: 120 seconds, one prompt, human imagination vs. machine synthesis. Type your best response right on your phone!",
       "writingPhaseSeconds": 120,
       "votingPhaseSeconds": 60,
       "isUnscored": true,
       "prompt": "Write an apology from a campus robot caught stealing everyone's fries. Maximum 60 words. Include an excuse, an apology, and a promise to change.",
       "backupAiResponse": "Beep boop. Deepest apologies to the cafeteria patrons. My optical sensors misclassified golden crispy potato batons as critical system thermal conductors. Consuming them was an unintended recursive error. I vow to undergo intensive caloric recalibration and henceforth consume only electricity."
+    },
+    {
+      "roundNumber": 5,
+      "title": "Sudden-Death Tiebreaker",
+      "subtitle": "Five lightning questions. Correct = +100 XP · First correct = +50 Bonus XP!",
+      "historicalContext": "When points align at the top of the leaderboard, speed meets forensic precision. Welcome to the 5-question Sudden-Death Tiebreaker! Every correct judgment awards +100 XP, and the fastest player to submit the right answer earns an extra +50 Speed Bonus XP (+150 XP total). No hints allowed—trust your instincts and strike first!",
+      "timeLimitSeconds": 20,
+      "isTiebreaker": true,
+      "speedBonusXp": 50,
+      "questions": [
+        {
+          "id": "tb_q1",
+          "subject": "Sleeping tabby cat on sofa",
+          "type": "image",
+          "prompt": "⚡ TIEBREAKER 1/5: Was this image photographed or generated using AI?",
+          "mediaId": "img_cat_res01",
+          "options": [
+            "Photographed",
+            "AI-generated"
+          ],
+          "answer": "AI-generated",
+          "hint": "Inspect the paw pads on the extended front paw closely.",
+          "tell": "AI-generated: Look at the extended left paw—it displays extra pink toe pads and extra partial digits along the inner wrist, a classic anatomical AI hallucination.",
+          "provenance": "Synthesized neural image (Midjourney v6) with anatomical paw-pad tell.",
+          "origin": "AI"
+        },
+        {
+          "id": "tb_q2",
+          "type": "text",
+          "brief": "Reflection on living deliberately",
+          "prompt": "⚡ TIEBREAKER 2/5: Which passage was written by a human?",
+          "passageA": "I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach, and not, when I came to die, discover that I had not lived.",
+          "passageB": "I retreated to the quiet of the forest because I longed to live with intention, to strip life down to what truly matters and uncover its deepest wisdom, so that at my journey's end I would not feel I had squandered my days.",
+          "options": [
+            "Passage 1",
+            "Passage 2"
+          ],
+          "humanAuthor": "Passage 1",
+          "answer": "Passage 1",
+          "hint": "Notice 19th-century rhetorical cadence versus modern motivational phrasing ('live with intention').",
+          "tell": "Passage 1 is Henry David Thoreau's authentic prose from Walden (1854). Passage 2 modernizes the phrasing into typical AI self-help diction.",
+          "provenance": "Passage 1: Henry David Thoreau (Walden, 1854); Passage 2: GPT-4 paraphrase."
+        },
+        {
+          "id": "tb_q3",
+          "type": "audio",
+          "subject": "Sudden-death countdown announcement",
+          "prompt": "⚡ TIEBREAKER 3/5: Is this a human recording or a synthetic voice?",
+          "mediaId": "audio_tb_03",
+          "options": [
+            "Human recording",
+            "AI-generated voice"
+          ],
+          "answer": "AI-generated voice",
+          "script": "Sudden death round activated. Accuracy still comes first, but the fastest correct judgment takes the bonus points. Lock in your instinct now!",
+          "hint": "Listen to the studio silence between words and uniform British cadence.",
+          "tell": "AI-generated voice (RyanNeural): Crisp British diction with mathematically even rhythm and complete absence of physical microphone pop or room noise.",
+          "provenance": "Neural speech synthesis (Microsoft Azure RyanNeural).",
+          "origin": "AI"
+        },
+        {
+          "id": "tb_q4",
+          "subject": "Cappuccino with latte heart on wooden table",
+          "type": "image",
+          "prompt": "⚡ TIEBREAKER 4/5: Was this image photographed or generated using AI?",
+          "mediaId": "img_tb_04",
+          "options": [
+            "Photographed",
+            "AI-generated"
+          ],
+          "answer": "Photographed",
+          "hint": "Examine the brushed metal reflection on the spoon and micro-bubbles in the crema.",
+          "tell": "Photographed: Genuine macro shot showing authentic espresso micro-foam bubbles, natural anisotropic metal reflections on the spoon, and real porcelain rim wear.",
+          "provenance": "Verified photograph: Cappuccino at Sightglass Coffee (Wikimedia Commons CC-BY).",
+          "origin": "HUMAN"
+        },
+        {
+          "id": "tb_q5",
+          "type": "text",
+          "brief": "Stoic reflection on character and inner calm",
+          "prompt": "⚡ TIEBREAKER 5/5: Which passage was written by a human?",
+          "passageA": "Discontinue unproductive theoretical debates regarding the optimal attributes of an ethical individual. Instead, operationalize those moral standards immediately in your daily behavioral output, recognizing that sustainable serenity originates internally.",
+          "passageB": "Waste no more time arguing about what a good man should be. Be one. Look within. Within is the fountain of good, and it will ever bubble up, if thou wilt ever dig.",
+          "options": [
+            "Passage 1",
+            "Passage 2"
+          ],
+          "humanAuthor": "Passage 2",
+          "answer": "Passage 2",
+          "hint": "Look for blunt, timeless aphoristic clarity versus corporate systems terminology ('operationalize', 'behavioral output').",
+          "tell": "Passage 2 is Marcus Aurelius in Meditations (2nd century CE). Passage 1 translates Stoic directness into clinical corporate buzzwords.",
+          "provenance": "Passage 2: Marcus Aurelius (Meditations); Passage 1: Generated by Claude 3.5 Sonnet."
+        }
+      ]
     }
   ],
   "reserves": [

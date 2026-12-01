@@ -168,6 +168,56 @@ class UniversalNetworkBus {
     }
   }
 
+  async handleHostIncomingData(conn, msg) {
+    const engine = this.authoritativeEngine;
+    if (!engine || !msg || !msg.event) return;
+    if (!this.playerConnections) this.playerConnections = new Map();
+
+    const { event, payload = {}, ackId } = msg;
+    let result = { success: false };
+
+    try {
+      if (event === 'player_join') {
+        const pin = payload.pin || engine.session?.pin || '123456';
+        const res = await engine.joinPlayer(pin, payload.displayName, payload.token, payload.isPracticeOnly);
+        conn._playerId = res.player.id;
+        this.playerConnections.set(res.player.id, conn);
+        const playerState = engine.getPlayerState(res.player.id);
+        result = { success: true, ...res, state: playerState };
+      } else if (event === 'player_submit') {
+        const pId = conn._playerId || payload.playerId || 'p_remote';
+        const q = engine.getActiveQuestion();
+        const roundObj = (engine.session?.currentRound >= 1 && engine.session?.currentRound <= 5)
+          ? engine.session.structuredRounds[engine.session.currentRound - 1]
+          : null;
+        const isTiebreaker = Boolean(q?.isTiebreaker || roundObj?.isTiebreaker || engine.session?.currentRound === 5);
+        const speedBonusXp = roundObj?.speedBonusXp || q?.speedBonusXp || 50;
+        const isUnscored = Boolean(q?.isPractice || q?.isUnscored || engine.session?.currentRound === 4);
+        const isCorrect = (payload.chosenOption === q?.answer);
+        result = await ClientScoringEngine.submitAnswer(
+          engine.session.id,
+          pId,
+          q?.id || 'q_active',
+          payload.chosenOption,
+          isCorrect,
+          payload.actionId,
+          isUnscored,
+          isTiebreaker,
+          speedBonusXp
+        );
+        engine.broadcastState();
+      } else if (event === 'projector_join') {
+        result = { success: true, state: engine.getAudienceSafeState() };
+      }
+    } catch (err) {
+      result = { success: false, error: err.message };
+    }
+
+    if (ackId && conn && conn.open) {
+      conn.send({ ackId, result });
+    }
+  }
+
   async handleIncomingMessage(msg) {
     if (!msg) return;
     if (msg.event) {
@@ -249,6 +299,11 @@ class UniversalNetworkBus {
       if (event === 'player_submit') {
         try {
           const q = engine.getActiveQuestion();
+          const roundObj = (engine.session?.currentRound >= 1 && engine.session?.currentRound <= 5)
+            ? engine.session.structuredRounds[engine.session.currentRound - 1]
+            : null;
+          const isTiebreaker = Boolean(q?.isTiebreaker || roundObj?.isTiebreaker || engine.session?.currentRound === 5);
+          const speedBonusXp = roundObj?.speedBonusXp || q?.speedBonusXp || 50;
           const activeQId = q?.id || 'q_active';
           const isCorrect = (payload.chosenOption === q?.answer);
           const isUnscored = Boolean(q?.isPractice || q?.isUnscored || engine.session?.currentRound === 4);
@@ -260,7 +315,9 @@ class UniversalNetworkBus {
             payload.chosenOption,
             isCorrect,
             payload.actionId,
-            isUnscored
+            isUnscored,
+            isTiebreaker,
+            speedBonusXp
           );
 
           if (typeof callback === 'function') {

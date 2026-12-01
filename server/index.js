@@ -237,8 +237,8 @@ io.on('connection', (socket) => {
       const q = gameManager.getActiveQuestion();
       if (!q) throw new Error('No active question.');
 
-      if (session.currentRound === 4) {
-        throw new Error('No hints are allowed during the live Showdown round.');
+      if (session.currentRound === 4 || session.currentRound === 5) {
+        throw new Error('No hints are allowed during Showdown or Tiebreaker rounds.');
       }
 
       const { questionId, actionId } = payload;

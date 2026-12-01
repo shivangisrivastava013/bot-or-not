@@ -87,19 +87,23 @@ class GameManager {
     pack.rounds.forEach(round => {
       const clonedRound = { ...round };
       if (round.questions) {
-        // Shallow copy questions and shuffle
-        const shuffledQuestions = [...round.questions].sort(() => Math.random() - 0.5);
+        // Keep Tiebreaker questions in curated order; shuffle questions within regular rounds 1-3
+        const roundQuestions = round.roundNumber === 5
+          ? round.questions.map(q => ({ ...q }))
+          : [...round.questions].map(q => ({ ...q })).sort(() => Math.random() - 0.5);
 
-        // For round 2, randomize A/B passages
-        if (round.roundNumber === 2) {
-          shuffledQuestions.forEach(q => {
-            const humanIsA = Math.random() < 0.5;
-            const originalHuman = q.humanAuthor === 'Passage A' ? q.passageA : q.passageB;
-            const originalAI = q.humanAuthor === 'Passage A' ? q.passageB : q.passageA;
+        // For round 2 (or tiebreaker text questions), preserve/randomize Passage 1 & Passage 2
+        if (round.roundNumber === 2 || round.roundNumber === 5) {
+          roundQuestions.forEach(q => {
+            if (q.type !== 'text') return;
+            const humanIs1 = Math.random() < 0.5;
+            const humanOrigIs1 = (q.humanAuthor === 'Passage 1' || q.humanAuthor === 'Passage A');
+            const originalHuman = humanOrigIs1 ? q.passageA : q.passageB;
+            const originalAI = humanOrigIs1 ? q.passageB : q.passageA;
 
-            const passageA = humanIsA ? originalHuman : originalAI;
-            const passageB = humanIsA ? originalAI : originalHuman;
-            const answer = humanIsA ? 'Passage A' : 'Passage B';
+            const passageA = humanIs1 ? originalHuman : originalAI;
+            const passageB = humanIs1 ? originalAI : originalHuman;
+            const answer = humanIs1 ? 'Passage 1' : 'Passage 2';
 
             textMappings[q.id] = {
               passageA,
@@ -112,10 +116,11 @@ class GameManager {
             q.passageA = passageA;
             q.passageB = passageB;
             q.answer = answer;
+            q.options = ['Passage 1', 'Passage 2'];
           });
         }
 
-        clonedRound.questions = shuffledQuestions;
+        clonedRound.questions = roundQuestions;
       }
       structuredRounds.push(clonedRound);
     });
@@ -179,7 +184,7 @@ class GameManager {
       return packData.practiceQuestion;
     }
 
-    if (currentRound >= 1 && currentRound <= 3) {
+    if ((currentRound >= 1 && currentRound <= 3) || currentRound === 5) {
       const round = structuredRounds[currentRound - 1];
       if (round && round.questions && round.questions[currentQuestionIndex]) {
         return round.questions[currentQuestionIndex];
@@ -429,9 +434,17 @@ class GameManager {
     this.session.status = 'reveal';
     this.session.revision++;
 
+    const roundObj = (this.session.currentRound >= 1 && this.session.currentRound <= 5)
+      ? this.session.structuredRounds[this.session.currentRound - 1]
+      : null;
+    const isTiebreaker = Boolean(roundObj?.isTiebreaker || this.session.currentRound === 5);
+
     // If it's a scored question, process points in ledger!
-    if (!q.isPractice) {
-      await scoring.processQuestionReveal(this.session.id, q.id);
+    if (!q.isPractice && !roundObj?.isUnscored) {
+      await scoring.processQuestionReveal(this.session.id, q.id, {
+        isTiebreaker,
+        speedBonusXp: roundObj?.speedBonusXp || 50
+      });
     }
 
     this.broadcastState();
@@ -441,18 +454,26 @@ class GameManager {
     if (!this.session) return;
     const { currentRound, currentQuestionIndex, structuredRounds } = this.session;
 
-    if (currentRound >= 1 && currentRound <= 3) {
+    if ((currentRound >= 1 && currentRound <= 3) || currentRound === 5) {
       const round = structuredRounds[currentRound - 1];
       if (currentQuestionIndex + 1 < round.questions.length) {
         // Next question in current round
         this.session.currentQuestionIndex++;
         await this.startPreparationCountdown();
       } else {
-        // End of round: show standings
-        this.session.status = 'round_standings';
-        this.session.revision++;
-        this.clearTimers();
-        this.broadcastState();
+        // End of round: show standings (or final standings after Round 5 tiebreaker)
+        if (currentRound === 5) {
+          this.session.isFinalStandings = true;
+          this.endGame();
+        } else {
+          this.session.status = 'round_standings';
+          if (currentRound === 3) {
+            this.session.isFinalStandings = true;
+          }
+          this.session.revision++;
+          this.clearTimers();
+          this.broadcastState();
+        }
       }
     } else if (currentRound === 4) {
       this.endGame();
@@ -583,7 +604,10 @@ class GameManager {
 
   async getAudienceSafeState() {
     if (!this.session) return { status: 'no_session' };
-    const { status, pin, currentRound, currentQuestionIndex, deadlineMs, isPaused, pausedRemainingMs, revision, showdownMappings } = this.session;
+    const { status, pin, currentRound, currentQuestionIndex, deadlineMs, isPaused, pausedRemainingMs, revision, showdownMappings, structuredRounds } = this.session;
+    const roundObj = (currentRound >= 1 && currentRound <= 5) ? structuredRounds[currentRound - 1] : null;
+    const isTiebreaker = Boolean(roundObj?.isTiebreaker || currentRound === 5);
+    const speedBonusXp = isTiebreaker ? (roundObj?.speedBonusXp || 50) : 0;
     const q = this.getActiveQuestion();
 
     // Calculate answer distribution during locked or reveal phase
@@ -597,6 +621,11 @@ class GameManager {
       });
     }
 
+    let speedBonusWinner = null;
+    if (isTiebreaker && status === 'reveal' && q) {
+      speedBonusWinner = await scoring.getTiebreakerSpeedWinner(this.session.id, q.id, speedBonusXp);
+    }
+
     // Safe question payload (strips answer and tell before reveal)
     let safeQuestion = null;
     if (q) {
@@ -605,17 +634,24 @@ class GameManager {
         title: q.title || (q.subject ? `Subject: ${q.subject}` : `Question ${currentQuestionIndex + 1}`),
         type: q.type,
         prompt: q.prompt || (currentRound === 2 ? 'Which passage was written by a human?' : 'Which response was AI-generated?'),
-        options: currentRound === 2 ? ['Passage A', 'Passage B'] : (currentRound === 4 ? ['Response A', 'Response B', 'Response C'] : (q.options || ['Photographed', 'AI-generated'])),
+        options: q.options || (currentRound === 2 ? ['Passage 1', 'Passage 2'] : (currentRound === 4 ? ['Response A', 'Response B', 'Response C'] : ['Photographed', 'AI-generated'])),
+        passage1: q.passageA || null,
+        passage2: q.passageB || null,
         passageA: q.passageA || null,
         passageB: q.passageB || null,
         mediaId: q.mediaId || null,
-        isPractice: Boolean(q.isPractice)
+        isPractice: Boolean(q.isPractice),
+        isTiebreaker,
+        speedBonusXp
       };
 
       if (status === 'reveal' || status === 'practice_reveal') {
         safeQuestion.answer = q.answer;
         safeQuestion.tell = q.tell;
         safeQuestion.provenance = q.provenance;
+        if (speedBonusWinner) {
+          safeQuestion.speedBonusWinner = speedBonusWinner;
+        }
       }
     }
 
@@ -644,6 +680,15 @@ class GameManager {
       pin,
       currentRound,
       currentQuestionIndex,
+      roundTitle: roundObj?.title || null,
+      roundSubtitle: roundObj?.subtitle || null,
+      roundLore: roundObj?.historicalContext || null,
+      isTiebreaker,
+      speedBonusXp,
+      speedBonusWinner,
+      questionNumber: currentQuestionIndex + 1,
+      totalRoundQuestions: roundObj?.questions?.length || 0,
+      isFinalStandings: Boolean(this.session.isFinalStandings),
       deadlineMs,
       serverTime: Date.now(),
       isPaused,
@@ -690,11 +735,17 @@ class GameManager {
     let result = null;
     if ((audienceSafe.status === 'reveal' || audienceSafe.status === 'showdown_reveal') && qId) {
       const isCorrect = (submittedOption === (q.answer || this.session.showdownMappings?.correctAnswer));
+      const bonusWinner = audienceSafe.speedBonusWinner;
+      const speedBonusEarned = Boolean(audienceSafe.isTiebreaker && isCorrect && bonusWinner && bonusWinner.playerId === playerId);
+      const earnedBonusXp = speedBonusEarned ? (audienceSafe.speedBonusXp || 50) : 0;
       result = {
         isCorrect,
         submittedOption,
         correctAnswer: q.answer || this.session.showdownMappings?.correctAnswer,
-        deltaXp: isCorrect ? 100 : 0,
+        deltaXp: isCorrect ? (100 + earnedBonusXp) : 0,
+        speedBonusEarned,
+        speedBonusXp: earnedBonusXp,
+        speedBonusWinner: bonusWinner || null,
         balance: score.balance,
         rank: playerStanding.rank,
         totalPlayers: standings.length

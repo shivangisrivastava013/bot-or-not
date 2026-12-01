@@ -86,7 +86,8 @@ async function query(text, params = []) {
         filtered = filtered.filter(l => l.player_id === pid);
       }
       if (lower.includes('question_id = $2') || lower.includes('question_id = $3')) {
-        const qid = params.find((p, idx) => idx > 0 && typeof p === 'string' && !['STARTING_BALANCE', 'CORRECT_ANSWER'].includes(p));
+        const reasonParamIdx = (lower.includes('reason = $3') || lower.includes('reason = $4')) ? params.length - 1 : -1;
+        const qid = params.find((p, idx) => idx > 0 && idx !== reasonParamIdx && typeof p === 'string' && !['STARTING_BALANCE', 'CORRECT_ANSWER', 'TIEBREAKER_SPEED_BONUS'].includes(p));
         if (qid) filtered = filtered.filter(l => l.question_id === qid);
       }
       if (lower.includes('reason = $3') || lower.includes('reason = $4')) {

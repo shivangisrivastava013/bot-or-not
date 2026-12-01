@@ -204,6 +204,7 @@
       <div id="stageQuestion" style="display: none; width: 100%; max-width: 1100px; text-align: center;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2vh;">
           <span id="stageCategory" style="font-family: var(--font-mono); font-size: 2vmin; color: var(--accent-gold); text-transform: uppercase;">ROUND 1: REALITY CHECK</span>
+          <span id="stageTiebreakerBanner" style="display: none; background: rgba(255, 181, 71, 0.18); border: 1px solid var(--accent-gold); color: var(--accent-gold); font-family: var(--font-mono); font-size: 1.7vmin; font-weight: 700; padding: 4px 14px; border-radius: var(--radius-pill);">⚡ FIRST CORRECT = +50 BONUS XP</span>
           <span id="stageTimer" class="timer-pill" style="font-size: 2.5vmin; padding: 6px 16px;">25s</span>
         </div>
 
@@ -289,6 +290,9 @@
         <div id="stageVerdictBox" style="display: none; margin-top: 2vh;">
           <div style="display: inline-flex; align-items: center; gap: 12px; background: var(--accent-gold); color: var(--bg-base); font-family: var(--font-display); font-size: 3.5vmin; font-weight: 900; padding: 1vh 3vw; border-radius: var(--radius-pill);">
             VERDICT: <span id="stageVerdictText">AI-GENERATED</span>
+          </div>
+          <div id="stageSpeedBonusWinnerBadge" style="display: none; margin-top: 1.2vh; font-family: var(--font-mono); font-size: 2.1vmin; font-weight: 800; color: var(--accent-cyan); background: rgba(110, 231, 249, 0.14); border: 1px solid var(--accent-cyan); padding: 0.7vh 2vw; border-radius: var(--radius-pill); width: fit-content; margin-inline: auto;">
+            ⚡ FIRST CORRECT (+50 BONUS XP): <span id="stageSpeedBonusWinnerName">Player</span>
           </div>
           <div style="font-size: 2.2vmin; color: var(--text-main); margin-top: 1.5vh; max-width: 800px; margin-inline: auto;" id="stageTellText"></div>
           <div id="stageProvenanceText" style="font-family: var(--font-mono); font-size: 1.6vmin; color: var(--text-muted); margin-top: 0.8vh;"></div>

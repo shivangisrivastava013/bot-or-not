@@ -3,6 +3,7 @@ const { query } = require('../database/db');
 
 const STARTING_XP = 100;
 const CORRECT_ANSWER_XP = 100;
+const TIEBREAKER_SPEED_BONUS_XP = 50;
 const HINT_COST_XP = 25;
 
 /**
@@ -107,18 +108,34 @@ async function submitAnswer(sessionId, playerId, questionId, chosenOption, isCor
 }
 
 /**
- * Awards points to all players who answered correctly on reveal
+ * Awards points to all players who answered correctly on reveal.
+ * For tiebreaker questions, awards extra speedBonusXp to the first player to submit the right answer.
  */
-async function processQuestionReveal(sessionId, questionId) {
-  // Fetch all submissions for this question
+async function processQuestionReveal(sessionId, questionId, options = {}) {
+  const { isTiebreaker = false, speedBonusXp = TIEBREAKER_SPEED_BONUS_XP } = options || {};
+
+  // Fetch all submissions for this question ordered earliest first
   const subs = await query(
-    'SELECT player_id, is_correct FROM submissions WHERE session_id = $1 AND question_id = $2',
+    'SELECT player_id, is_correct, submitted_at FROM submissions WHERE session_id = $1 AND question_id = $2 ORDER BY submitted_at ASC, id ASC',
     [sessionId, questionId]
   );
 
-  for (const sub of subs.rows) {
+  // Ensure deterministic chronological ordering even for mock store
+  const sortedSubs = [...subs.rows].sort((a, b) => {
+    const tA = a.submitted_at ? new Date(a.submitted_at).getTime() : 0;
+    const tB = b.submitted_at ? new Date(b.submitted_at).getTime() : 0;
+    return tA - tB;
+  });
+
+  let firstCorrectPlayerId = null;
+
+  for (const sub of sortedSubs) {
     if (sub.is_correct) {
-      // Check if points were already awarded
+      if (!firstCorrectPlayerId) {
+        firstCorrectPlayerId = sub.player_id;
+      }
+
+      // Check if base points were already awarded
       const ledgerCheck = await query(
         'SELECT id FROM score_ledger WHERE session_id = $1 AND player_id = $2 AND question_id = $3 AND reason = $4',
         [sessionId, sub.player_id, questionId, 'CORRECT_ANSWER']
@@ -133,19 +150,72 @@ async function processQuestionReveal(sessionId, questionId) {
       }
     }
   }
+
+  // Award extra speed bonus to the first correct respondent in tiebreaker mode
+  if (isTiebreaker && firstCorrectPlayerId && speedBonusXp > 0) {
+    const bonusCheck = await query(
+      'SELECT id FROM score_ledger WHERE session_id = $1 AND question_id = $2 AND reason = $3',
+      [sessionId, questionId, 'TIEBREAKER_SPEED_BONUS']
+    );
+    if (bonusCheck.rows.length === 0) {
+      const score = await getPlayerScore(sessionId, firstCorrectPlayerId);
+      const newBalance = score.balance + speedBonusXp;
+      await query(
+        'INSERT INTO score_ledger (session_id, player_id, question_id, delta_xp, balance_after, reason) VALUES ($1, $2, $3, $4, $5, $6)',
+        [sessionId, firstCorrectPlayerId, questionId, speedBonusXp, newBalance, 'TIEBREAKER_SPEED_BONUS']
+      );
+    }
+  }
+
+  return {
+    firstCorrectPlayerId,
+    bonusXp: (isTiebreaker && firstCorrectPlayerId) ? speedBonusXp : 0
+  };
 }
 
 /**
- * Voids a question: reverses awarded points and refunds purchased hints
+ * Returns the winner of the first-correct speed bonus for a given tiebreaker question
+ */
+async function getTiebreakerSpeedWinner(sessionId, questionId, speedBonusXp = TIEBREAKER_SPEED_BONUS_XP) {
+  const subs = await query(
+    'SELECT player_id, is_correct, submitted_at FROM submissions WHERE session_id = $1 AND question_id = $2 ORDER BY submitted_at ASC, id ASC',
+    [sessionId, questionId]
+  );
+  const sortedSubs = [...subs.rows].sort((a, b) => {
+    const tA = a.submitted_at ? new Date(a.submitted_at).getTime() : 0;
+    const tB = b.submitted_at ? new Date(b.submitted_at).getTime() : 0;
+    return tA - tB;
+  });
+
+  const firstCorrect = sortedSubs.find(s => s.is_correct);
+  if (!firstCorrect) return null;
+
+  const playersRes = await query('SELECT id, display_name FROM players WHERE session_id = $1', [sessionId]);
+  const playerRow = playersRes.rows.find(p => p.id === firstCorrect.player_id);
+
+  return {
+    playerId: firstCorrect.player_id,
+    displayName: playerRow ? playerRow.display_name : 'Player',
+    bonusXp: speedBonusXp
+  };
+}
+
+/**
+ * Voids a question: reverses awarded points (including speed bonuses) and refunds purchased hints
  */
 async function voidQuestion(sessionId, questionId, hostActor, reasonText = 'Host voided question') {
-  // 1. Find all players who received points for this question and reverse them
-  const awarded = await query(
+  // 1. Find all players who received base points or speed bonus for this question and reverse them
+  const awardedBase = await query(
     'SELECT player_id, delta_xp FROM score_ledger WHERE session_id = $1 AND question_id = $2 AND reason = $3',
     [sessionId, questionId, 'CORRECT_ANSWER']
   );
+  const awardedBonus = await query(
+    'SELECT player_id, delta_xp FROM score_ledger WHERE session_id = $1 AND question_id = $2 AND reason = $3',
+    [sessionId, questionId, 'TIEBREAKER_SPEED_BONUS']
+  );
+  const allAwarded = [...awardedBase.rows, ...awardedBonus.rows];
 
-  for (const entry of awarded.rows) {
+  for (const entry of allAwarded) {
     const current = await getPlayerScore(sessionId, entry.player_id);
     const newBalance = current.balance - entry.delta_xp;
     await query(
@@ -177,7 +247,7 @@ async function voidQuestion(sessionId, questionId, hostActor, reasonText = 'Host
     [sessionId, hostActor, 'VOID_QUESTION', reasonText, JSON.stringify({ questionId })]
   );
 
-  return { success: true, reversedPointsCount: awarded.rows.length, refundedHintsCount: hints.rows.length };
+  return { success: true, reversedPointsCount: allAwarded.length, refundedHintsCount: hints.rows.length };
 }
 
 /**
@@ -241,12 +311,14 @@ async function getSessionStandings(sessionId) {
 module.exports = {
   STARTING_XP,
   CORRECT_ANSWER_XP,
+  TIEBREAKER_SPEED_BONUS_XP,
   HINT_COST_XP,
   initializePlayerLedger,
   getPlayerScore,
   purchaseHint,
   submitAnswer,
   processQuestionReveal,
+  getTiebreakerSpeedWinner,
   voidQuestion,
   applyHostAdjustment,
   getSessionStandings

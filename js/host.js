@@ -41,6 +41,7 @@ class HostClient {
     this.hStartRound2Btn = document.getElementById('hStartRound2Btn');
     this.hStartRound3Btn = document.getElementById('hStartRound3Btn');
     this.hStartRound4Btn = document.getElementById('hStartRound4Btn');
+    this.hStartRound5Btn = document.getElementById('hStartRound5Btn');
 
     this.hStartCountdownBtn = document.getElementById('hStartCountdownBtn');
     this.hLockSubmissionsBtn = document.getElementById('hLockSubmissionsBtn');
@@ -105,6 +106,9 @@ class HostClient {
     this.hStartRound2Btn.addEventListener('click', () => this.sendAction('start_round', { roundNumber: 2 }));
     this.hStartRound3Btn.addEventListener('click', () => this.sendAction('start_round', { roundNumber: 3 }));
     this.hStartRound4Btn.addEventListener('click', () => this.sendAction('start_round', { roundNumber: 4 }));
+    if (this.hStartRound5Btn) {
+      this.hStartRound5Btn.addEventListener('click', () => this.sendAction('start_round', { roundNumber: 5 }));
+    }
 
     this.hStartCountdownBtn.addEventListener('click', () => this.sendAction('start_countdown'));
     this.hLockSubmissionsBtn.addEventListener('click', () => this.sendAction('lock_submissions'));
