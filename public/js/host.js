@@ -27,7 +27,6 @@ class HostClient {
     this.hostControlsPanel = document.getElementById('hostControlsPanel');
 
     this.hQuickStartGameBtn = document.getElementById('hQuickStartGameBtn');
-    this.hostOpenWriterBtn = document.getElementById('hostOpenWriterBtn');
 
     this.hostPinDisplay = document.getElementById('hostPinDisplay');
     this.hostPlayerCountDisplay = document.getElementById('hostPlayerCountDisplay');
@@ -41,7 +40,7 @@ class HostClient {
     this.hStartRound2Btn = document.getElementById('hStartRound2Btn');
     this.hStartRound3Btn = document.getElementById('hStartRound3Btn');
     this.hStartRound4Btn = document.getElementById('hStartRound4Btn');
-    this.hStartRound5Btn = document.getElementById('hStartRound5Btn');
+    this.hShowStandingsBtn = document.getElementById('hShowStandingsBtn');
 
     this.hStartCountdownBtn = document.getElementById('hStartCountdownBtn');
     this.hLockSubmissionsBtn = document.getElementById('hLockSubmissionsBtn');
@@ -89,12 +88,6 @@ class HostClient {
       });
     }
 
-    if (this.hostOpenWriterBtn) {
-      this.hostOpenWriterBtn.addEventListener('click', () => {
-        window.open('./writer.html', 'BotOrNotWriter', 'width=1000,height=700');
-      });
-    }
-
     this.hostConnectProjectorBtn.addEventListener('click', () => {
       this.connectProjectorWindow();
     });
@@ -106,8 +99,8 @@ class HostClient {
     this.hStartRound2Btn.addEventListener('click', () => this.sendAction('start_round', { roundNumber: 2 }));
     this.hStartRound3Btn.addEventListener('click', () => this.sendAction('start_round', { roundNumber: 3 }));
     this.hStartRound4Btn.addEventListener('click', () => this.sendAction('start_round', { roundNumber: 4 }));
-    if (this.hStartRound5Btn) {
-      this.hStartRound5Btn.addEventListener('click', () => this.sendAction('start_round', { roundNumber: 5 }));
+    if (this.hShowStandingsBtn) {
+      this.hShowStandingsBtn.addEventListener('click', () => this.sendAction('show_standings'));
     }
 
     this.hStartCountdownBtn.addEventListener('click', () => this.sendAction('start_countdown'));
@@ -205,11 +198,7 @@ class HostClient {
     this.hostControlsPanel.style.display = 'block';
 
     const pin = '123456';
-    if (!window.activeClientGameManager) {
-      window.activeClientGameManager = new ClientGameManager(this.socket);
-      window.activeClientGameManager.initSession(pin);
-    }
-    this.localEngine = window.activeClientGameManager;
+    this.localEngine = this.socket.activateHostEngine(pin);
 
     const hostState = this.localEngine.getHostState();
     this.handleHostStateUpdate(hostState);
@@ -286,6 +275,9 @@ class HostClient {
           break;
         case 'next_question':
           this.localEngine.nextQuestion();
+          break;
+        case 'show_standings':
+          this.localEngine.showStandings();
           break;
         case 'void_question':
           this.localEngine.voidQuestion(params.reason);
@@ -381,8 +373,13 @@ class HostClient {
       this.hostAnswerKeyBox.style.display = 'none';
     }
 
-    // Adapt buttons based on phase
+    // Adapt buttons & prompt cues based on phase
     const status = state.status;
+    if (this.hStartCountdownBtn) {
+      this.hStartCountdownBtn.textContent = (status === 'round_intro')
+        ? `▶ Launch Q1 Countdown`
+        : `Launch Question`;
+    }
     if (status === 'question_active') {
       this.hStartCountdownBtn.disabled = true;
       this.hLockSubmissionsBtn.disabled = false;

@@ -88,12 +88,13 @@ class GameManager {
       const clonedRound = { ...round };
       if (round.questions) {
         // Keep Tiebreaker questions in curated order; shuffle questions within regular rounds 1-3
-        const roundQuestions = round.roundNumber === 5
+        const isTiebreakerRound = Boolean(round.isTiebreaker || round.roundNumber === 4);
+        const roundQuestions = isTiebreakerRound
           ? round.questions.map(q => ({ ...q }))
           : [...round.questions].map(q => ({ ...q })).sort(() => Math.random() - 0.5);
 
         // For round 2 (or tiebreaker text questions), preserve/randomize Passage 1 & Passage 2
-        if (round.roundNumber === 2 || round.roundNumber === 5) {
+        if (round.roundNumber === 2 || isTiebreakerRound) {
           roundQuestions.forEach(q => {
             if (q.type !== 'text') return;
             const humanIs1 = Math.random() < 0.5;
@@ -184,15 +185,11 @@ class GameManager {
       return packData.practiceQuestion;
     }
 
-    if ((currentRound >= 1 && currentRound <= 3) || currentRound === 5) {
+    if (currentRound >= 1 && currentRound <= 4) {
       const round = structuredRounds[currentRound - 1];
       if (round && round.questions && round.questions[currentQuestionIndex]) {
         return round.questions[currentQuestionIndex];
       }
-    }
-
-    if (currentRound === 4) {
-      return structuredRounds[3]; // Showdown round
     }
 
     return null;
@@ -320,11 +317,8 @@ class GameManager {
     if (!this.session) return;
     const { currentRound, currentQuestionIndex, structuredRounds } = this.session;
 
-    if (currentRound === 4) {
-      return this.startShowdownWritingPhase();
-    }
-
     const round = structuredRounds[currentRound - 1];
+    if (!round || !round.questions) return;
     const question = round.questions[currentQuestionIndex];
     if (!question) return;
 
@@ -434,10 +428,10 @@ class GameManager {
     this.session.status = 'reveal';
     this.session.revision++;
 
-    const roundObj = (this.session.currentRound >= 1 && this.session.currentRound <= 5)
+    const roundObj = (this.session.currentRound >= 1 && this.session.currentRound <= 4)
       ? this.session.structuredRounds[this.session.currentRound - 1]
       : null;
-    const isTiebreaker = Boolean(roundObj?.isTiebreaker || this.session.currentRound === 5);
+    const isTiebreaker = Boolean(roundObj?.isTiebreaker || this.session.currentRound === 4);
 
     // If it's a scored question, process points in ledger!
     if (!q.isPractice && !roundObj?.isUnscored) {
@@ -450,32 +444,37 @@ class GameManager {
     this.broadcastState();
   }
 
+  async showStandings() {
+    if (!this.session) return;
+    this.clearTimers();
+    this.session.status = 'round_standings';
+    this.session.revision++;
+    await this.broadcastState();
+  }
+
   async nextQuestion() {
     if (!this.session) return;
     const { currentRound, currentQuestionIndex, structuredRounds } = this.session;
 
-    if ((currentRound >= 1 && currentRound <= 3) || currentRound === 5) {
+    if (currentRound >= 1 && currentRound <= 4) {
       const round = structuredRounds[currentRound - 1];
       if (currentQuestionIndex + 1 < round.questions.length) {
         // Next question in current round
         this.session.currentQuestionIndex++;
         await this.startPreparationCountdown();
       } else {
-        // End of round: show standings (or final standings after Round 5 tiebreaker)
-        if (currentRound === 5) {
+        // End of round: show leaderboard after each round (and final podium after Round 4 tiebreaker)
+        if (currentRound === 4 || round.isTiebreaker) {
           this.session.isFinalStandings = true;
           this.endGame();
         } else {
           this.session.status = 'round_standings';
-          if (currentRound === 3) {
-            this.session.isFinalStandings = true;
-          }
           this.session.revision++;
           this.clearTimers();
           this.broadcastState();
         }
       }
-    } else if (currentRound === 4) {
+    } else {
       this.endGame();
     }
   }
@@ -605,8 +604,8 @@ class GameManager {
   async getAudienceSafeState() {
     if (!this.session) return { status: 'no_session' };
     const { status, pin, currentRound, currentQuestionIndex, deadlineMs, isPaused, pausedRemainingMs, revision, showdownMappings, structuredRounds } = this.session;
-    const roundObj = (currentRound >= 1 && currentRound <= 5) ? structuredRounds[currentRound - 1] : null;
-    const isTiebreaker = Boolean(roundObj?.isTiebreaker || currentRound === 5);
+    const roundObj = (currentRound >= 1 && currentRound <= 4) ? structuredRounds[currentRound - 1] : null;
+    const isTiebreaker = Boolean(roundObj?.isTiebreaker || currentRound === 4);
     const speedBonusXp = isTiebreaker ? (roundObj?.speedBonusXp || 50) : 0;
     const q = this.getActiveQuestion();
 

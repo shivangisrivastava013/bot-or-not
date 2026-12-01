@@ -20,12 +20,12 @@ test('Game Engine State Machine Tests', async (t) => {
     assert.ok(session.id);
     assert.strictEqual(session.pin.length, 6);
     assert.strictEqual(session.status, 'lobby');
-    assert.strictEqual(session.structuredRounds.length, 5);
+    assert.strictEqual(session.structuredRounds.length, 4);
     assert.strictEqual(session.structuredRounds[0].questions.length, 12);
     assert.strictEqual(session.structuredRounds[1].questions.length, 12);
     assert.strictEqual(session.structuredRounds[2].questions.length, 12);
-    assert.strictEqual(session.structuredRounds[4].questions.length, 5);
-    assert.strictEqual(session.structuredRounds[4].isTiebreaker, true);
+    assert.strictEqual(session.structuredRounds[3].questions.length, 5);
+    assert.strictEqual(session.structuredRounds[3].isTiebreaker, true);
   });
 
   await t.test('Player joins session and starting balance is 100 XP', async () => {
@@ -86,40 +86,25 @@ test('Game Engine State Machine Tests', async (t) => {
     assert.strictEqual(gm.session.status, 'locked');
   });
 
-  await t.test('Showdown Round 4 dual-phase writing and voting', async () => {
-    gm.session.currentRound = 4;
-    gm.startShowdownWritingPhase();
-    assert.strictEqual(gm.session.status, 'showdown_writing');
+  await t.test('Shows leaderboard after each round finishes (Round 1, 2, 3)', async () => {
+    gm.session.currentRound = 1;
+    gm.session.currentQuestionIndex = 11; // last question of Round 1
+    await gm.nextQuestion();
+    assert.strictEqual(gm.session.status, 'round_standings');
 
-    // Human writer 1 and 2 submit text
-    gm.submitShowdownText('writer_1', 'Eboard Writer 1', 'Sorry I took the fries! My battery was low.');
-    gm.submitShowdownText('writer_2', 'Eboard Writer 2', 'I promise to bring curly fries to next meeting.');
-
-    assert.strictEqual(gm.session.showdownWriters.size, 2);
-
-    // Host triggers voting phase
-    gm.prepareShowdownVoting(
-      'Sorry I took the fries! My battery was low.',
-      'I promise to bring curly fries to next meeting.',
-      'BEEP BOOP. Optical sensors misidentified fried starch.'
-    );
-
-    assert.strictEqual(gm.session.status, 'showdown_voting');
-    assert.strictEqual(gm.session.showdownMappings.options.length, 3);
-    assert.ok(gm.session.showdownMappings.correctAnswer);
-
-    await gm.revealShowdown();
-    assert.strictEqual(gm.session.status, 'showdown_reveal');
+    const standingsState = await gm.getAudienceSafeState();
+    assert.ok(Array.isArray(standingsState.standings));
+    gm.clearTimers();
   });
 
-  await t.test('Round 5 Tiebreaker awards +50 bonus XP to first correct answer', async () => {
+  await t.test('Round 4 Tiebreaker awards +50 bonus XP to first correct answer and ends game after Q5', async () => {
     gm.session.joiningClosed = false;
     const p1 = await gm.joinPlayer(session.pin, 'SpeedyAlice');
     const p2 = await gm.joinPlayer(session.pin, 'CarefulBob');
     const p3 = await gm.joinPlayer(session.pin, 'TooFastWrong');
 
-    await gm.startRoundIntro(5);
-    assert.strictEqual(gm.session.currentRound, 5);
+    await gm.startRoundIntro(4);
+    assert.strictEqual(gm.session.currentRound, 4);
     assert.strictEqual(gm.session.status, 'round_intro');
 
     await gm.launchCurrentQuestion();

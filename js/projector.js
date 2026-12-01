@@ -41,14 +41,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const roomAudioPlayer = document.getElementById('roomAudioPlayer');
   const enableAudioBtn = document.getElementById('enableAudioBtn');
 
-  const stageShowdownGrid = document.getElementById('stageShowdownGrid');
-  const stageResponseA = document.getElementById('stageResponseA');
-  const stageResponseB = document.getElementById('stageResponseB');
-  const stageResponseC = document.getElementById('stageResponseC');
-  const stageAuthorA = document.getElementById('stageAuthorA');
-  const stageAuthorB = document.getElementById('stageAuthorB');
-  const stageAuthorC = document.getElementById('stageAuthorC');
-
   const stageDistributionBox = document.getElementById('stageDistributionBox');
   const stageDistributionChart = document.getElementById('stageDistributionChart');
 
@@ -140,10 +132,10 @@ document.addEventListener('DOMContentLoaded', () => {
       hideAllViews();
       if (stageRoundLore) {
         stageRoundLore.style.display = 'block';
-        const isTB = Boolean(state.isTiebreaker || state.currentRound === 5);
+        const isTB = Boolean(state.isTiebreaker || state.currentRound === 4);
         if (stageLoreRoundTag) {
           stageLoreRoundTag.textContent = isTB
-            ? `⚡ ROUND 5: ${state.roundTitle || 'SUDDEN-DEATH TIEBREAKER'}`
+            ? `⚡ TIEBREAKER ROUND: ${state.roundTitle || 'SUDDEN-DEATH TIEBREAKER'}`
             : `ROUND ${state.currentRound}: ${state.roundTitle || ''}`;
         }
         if (stageLoreTitle) stageLoreTitle.textContent = state.roundSubtitle || 'Historical Context';
@@ -194,7 +186,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const status = state.status;
     if (!q) return;
 
-    const isTiebreaker = Boolean(state.isTiebreaker || state.currentRound === 5 || q.isTiebreaker);
+    const isTiebreaker = Boolean(state.isTiebreaker || state.currentRound === 4 || q.isTiebreaker);
     if (q.isPractice) {
       stageCategory.textContent = 'PRACTICE QUESTION';
     } else if (isTiebreaker) {
@@ -221,7 +213,6 @@ document.addEventListener('DOMContentLoaded', () => {
       stageImageContainer.style.display = 'flex';
       stagePassages.style.display = 'none';
       stageAudioBox.style.display = 'none';
-      stageShowdownGrid.style.display = 'none';
       stageImage.src = `./media/${q.mediaId}.png`;
       stageImage.onerror = () => {
         console.warn('Projector image failed to load:', stageImage.src);
@@ -233,14 +224,12 @@ document.addEventListener('DOMContentLoaded', () => {
       stageImageContainer.style.display = 'none';
       stagePassages.style.display = 'grid';
       stageAudioBox.style.display = 'none';
-      stageShowdownGrid.style.display = 'none';
       stagePassageA.textContent = q.passage1 || q.passageA || '';
       stagePassageB.textContent = q.passage2 || q.passageB || '';
     } else if (q.type === 'audio') {
       stageImageContainer.style.display = 'none';
       stagePassages.style.display = 'none';
       stageAudioBox.style.display = 'flex';
-      stageShowdownGrid.style.display = 'none';
 
       const stageAudioSubject = document.getElementById('stageAudioSubject');
       if (stageAudioSubject) {
@@ -248,29 +237,6 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (roomAudioPlayer && !roomAudioPlayer.paused) {
         roomAudioPlayer.pause();
-      }
-    } else if (status === 'showdown_voting' || status === 'showdown_reveal') {
-      stageImageContainer.style.display = 'none';
-      stagePassages.style.display = 'none';
-      stageAudioBox.style.display = 'none';
-      stageShowdownGrid.style.display = 'grid';
-
-      const cards = state.showdownCards || {};
-      stageResponseA.textContent = cards['Response A']?.text || '';
-      stageResponseB.textContent = cards['Response B']?.text || '';
-      stageResponseC.textContent = cards['Response C']?.text || '';
-
-      if (status === 'showdown_reveal') {
-        stageAuthorA.style.display = 'block';
-        stageAuthorA.textContent = cards['Response A']?.isRevealed ? `${cards['Response A'].isRevealed} (${cards['Response A'].authorName})` : '';
-        stageAuthorB.style.display = 'block';
-        stageAuthorB.textContent = cards['Response B']?.isRevealed ? `${cards['Response B'].isRevealed} (${cards['Response B'].authorName})` : '';
-        stageAuthorC.style.display = 'block';
-        stageAuthorC.textContent = cards['Response C']?.isRevealed ? `${cards['Response C'].isRevealed} (${cards['Response C'].authorName})` : '';
-      } else {
-        stageAuthorA.style.display = 'none';
-        stageAuthorB.style.display = 'none';
-        stageAuthorC.style.display = 'none';
       }
     }
 
@@ -337,17 +303,21 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderLeaderboard(standings, isFinal) {
     const titleEl = document.getElementById('stageLeaderboardTitle');
     if (titleEl) {
-      if (isFinal && lastRoundNumber === 5) {
+      if (isFinal && lastRoundNumber === 4) {
         titleEl.textContent = '⚡ Official Tiebreaker Championship Podium 🏆';
+      } else if (isFinal) {
+        titleEl.textContent = '🏆 Final Championship Podium';
+      } else if (lastRoundNumber > 0) {
+        titleEl.textContent = `🏆 Round ${lastRoundNumber} Leaderboard`;
       } else {
-        titleEl.textContent = isFinal ? '🏆 Final Championship Podium' : 'Current Standings';
+        titleEl.textContent = '🏆 Live Leaderboard';
       }
     }
     stageLeaderboardRows.innerHTML = '';
 
     const maxScore = standings[0]?.balance || 100;
 
-    standings.slice(0, 8).forEach((item, idx) => {
+    standings.slice(0, 10).forEach((item, idx) => {
       const pct = Math.max(10, Math.round((item.balance / maxScore) * 100));
       const row = document.createElement('div');
       row.className = 'passage-card';
@@ -355,9 +325,10 @@ document.addEventListener('DOMContentLoaded', () => {
       row.style.alignItems = 'center';
       row.style.gap = '2vw';
       row.style.padding = '1.5vh 2vw';
+      const medal = item.rank === 1 ? '🥇' : (item.rank === 2 ? '🥈' : (item.rank === 3 ? '🥉' : `#${item.rank}`));
 
       row.innerHTML = `
-        <span style="font-family: var(--font-display); font-size: 2.8vmin; font-weight: 800; color: ${idx === 0 ? 'var(--accent-gold)' : 'var(--text-muted)'}; width: 60px;">#${item.rank}</span>
+        <span style="font-family: var(--font-display); font-size: 2.8vmin; font-weight: 800; color: ${idx === 0 ? 'var(--accent-gold)' : 'var(--text-muted)'}; width: 70px;">${medal}</span>
         <span style="font-size: 2.4vmin; font-weight: 700; width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${item.displayName}</span>
         <div style="flex: 1; height: 3vh; background: var(--bg-surface-elevated); border-radius: var(--radius-pill); overflow: hidden;">
           <div style="height: 100%; width: ${pct}%; background: linear-gradient(90deg, var(--accent-gold), var(--accent-cyan)); border-radius: var(--radius-pill);"></div>

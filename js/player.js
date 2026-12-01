@@ -30,8 +30,12 @@ class PlayerClient {
     this.lobbyHostBtn = document.getElementById('lobbyHostBtn');
     this.soundToggleBtn = document.getElementById('soundToggleBtn');
 
+    this.waitingStageIcon = document.getElementById('waitingStageIcon');
     this.welcomePlayerName = document.getElementById('welcomePlayerName');
+    this.waitingBalanceBadge = document.getElementById('waitingBalanceBadge');
     this.waitingXpBalance = document.getElementById('waitingXpBalance');
+    this.waitingStatusText = document.getElementById('waitingStatusText');
+    this.waitingCountdownHero = document.getElementById('waitingCountdownHero');
     this.waitingRoomPin = document.getElementById('waitingRoomPin');
     this.waitingPracticeBtn = document.getElementById('waitingPracticeBtn');
     this.waitingPracticeContainer = document.getElementById('waitingPracticeContainer');
@@ -42,12 +46,6 @@ class PlayerClient {
     this.roundLoreTitle = document.getElementById('roundLoreTitle');
     this.roundLoreText = document.getElementById('roundLoreText');
 
-    this.creativeWritingContainer = document.getElementById('creativeWritingContainer');
-    this.creativeWordCounter = document.getElementById('creativeWordCounter');
-    this.creativePromptText = document.getElementById('creativePromptText');
-    this.creativeResponseInput = document.getElementById('creativeResponseInput');
-    this.submitCreativeResponseBtn = document.getElementById('submitCreativeResponseBtn');
-    this.creativeSubmittedNotice = document.getElementById('creativeSubmittedNotice');
     this.playerXpBadge = document.getElementById('playerXpBadge');
     this.headerXpCount = document.getElementById('headerXpCount');
 
@@ -79,10 +77,6 @@ class PlayerClient {
     this.passagesContainer = document.getElementById('passagesContainer');
     this.passageAText = document.getElementById('passageAText');
     this.passageBText = document.getElementById('passageBText');
-    this.showdownContainer = document.getElementById('showdownContainer');
-    this.responseAText = document.getElementById('responseAText');
-    this.responseBText = document.getElementById('responseBText');
-    this.responseCText = document.getElementById('responseCText');
 
     this.choicesGrid = document.getElementById('choicesGrid');
     this.lockConfirmationBanner = document.getElementById('lockConfirmationBanner');
@@ -106,8 +100,16 @@ class PlayerClient {
     this.resultTellText = document.getElementById('resultTellText');
     this.resultProvenance = document.getElementById('resultProvenance');
 
+    this.standingsTitle = document.getElementById('standingsTitle');
+    this.standingsSubtitle = document.getElementById('standingsSubtitle');
+    this.myStandingBanner = document.getElementById('myStandingBanner');
     this.standingsTableBody = document.getElementById('standingsTableBody');
     this.connectionDot = document.getElementById('connectionDot');
+    this.isLocalPracticeMode = false;
+    this.localPracticeIndex = 0;
+    this.localPracticeSubmitted = null;
+    this.localPracticeHintUnlocked = false;
+    this.lastRoundSeen = 0;
   }
 
   bindEvents() {
@@ -117,9 +119,7 @@ class PlayerClient {
     });
 
     this.startPracticeBtn.addEventListener('click', () => {
-      const pin = this.pinInput.value.trim() || '123456';
-      const name = this.nameInput.value.trim() || 'Player';
-      this.joinGame(pin, name, true);
+      this.startLocalPractice(0);
     });
 
     if (this.lobbyHostBtn) {
@@ -140,11 +140,7 @@ class PlayerClient {
 
     if (this.waitingPracticeBtn) {
       this.waitingPracticeBtn.addEventListener('click', () => {
-        if (this.socket.authoritativeEngine) {
-          this.socket.authoritativeEngine.launchPracticeQuestion(0);
-        } else {
-          this.socket.emit('player_join', { pin: this.roomPin || '123456', displayName: this.displayName, isPracticeOnly: true });
-        }
+        this.startLocalPractice(0);
       });
     }
 
@@ -243,9 +239,49 @@ class PlayerClient {
       });
     }
 
-    // Socket state update
+    // Personalized player updates from Host
     this.socket.on('player_state_update', (state) => {
       this.handleStateUpdate(state);
+    });
+
+    // Fallback room-wide updates (guarantees participant UI launches immediately across BroadcastChannel & WebRTC)
+    this.socket.on('state_update', (state) => {
+      if (!state || !this.playerId) return;
+      if (state.status === 'practice_active' || state.status === 'practice_reveal') return;
+      const myStanding = (state.standings || []).find(s => s.playerId === this.playerId);
+      // If Host reset or started after player joined, auto-rejoin silently
+      if (state.standings && state.standings.length >= 0 && !myStanding && this.playerToken && this.roomPin && !this._rejoining) {
+        this._rejoining = true;
+        this.reconnect();
+        setTimeout(() => { this._rejoining = false; }, 1500);
+      }
+      const existingPlayer = this.currentState?.player || {};
+      const merged = {
+        ...state,
+        player: {
+          ...existingPlayer,
+          id: this.playerId,
+          balance: myStanding ? myStanding.balance : (existingPlayer.balance ?? 100),
+          rank: myStanding ? myStanding.rank : (existingPlayer.rank ?? 1),
+          totalPlayers: (state.standings && state.standings.length) || state.playerCount || existingPlayer.totalPlayers || 1,
+          // Reset submission state when moving to a new active question
+          hasSubmitted: (existingPlayer.lastQId === state.question?.id) ? existingPlayer.hasSubmitted : false,
+          submittedOption: (existingPlayer.lastQId === state.question?.id) ? existingPlayer.submittedOption : null,
+          isCorrect: (existingPlayer.lastQId === state.question?.id) ? existingPlayer.isCorrect : false,
+          isFirstCorrect: (existingPlayer.lastQId === state.question?.id) ? existingPlayer.isFirstCorrect : false,
+          deltaXp: (existingPlayer.lastQId === state.question?.id) ? existingPlayer.deltaXp : 0,
+          speedBonusXp: (existingPlayer.lastQId === state.question?.id) ? existingPlayer.speedBonusXp : 0,
+          hasHint: (existingPlayer.lastQId === state.question?.id) ? existingPlayer.hasHint : false,
+          hintText: (existingPlayer.lastQId === state.question?.id) ? existingPlayer.hintText : null
+        }
+      };
+      this.handleStateUpdate(merged);
+    });
+
+    this.socket.on('host_ready', () => {
+      if (this.playerToken && this.roomPin) {
+        this.reconnect();
+      }
     });
 
     this.socket.on('connect', () => {
@@ -260,7 +296,67 @@ class PlayerClient {
     });
   }
 
+  startLocalPractice(idx = 0) {
+    const suite = window.PRACTICE_SUITE || [];
+    if (suite.length === 0) return;
+    this.isLocalPracticeMode = true;
+    this.localPracticeIndex = Math.min(Math.max(0, idx), suite.length - 1);
+    this.localPracticeSubmitted = null;
+    this.localPracticeHintUnlocked = false;
+    this.renderLocalPracticeState();
+  }
+
+  renderLocalPracticeState() {
+    const suite = window.PRACTICE_SUITE || [];
+    const q = suite[this.localPracticeIndex];
+    if (!q) {
+      this.exitPractice();
+      return;
+    }
+    const isRevealed = Boolean(this.localPracticeSubmitted);
+    const isCorrect = isRevealed && (this.localPracticeSubmitted === q.answer);
+    const localState = {
+      status: isRevealed ? 'practice_reveal' : 'practice_active',
+      currentRound: 0,
+      question: {
+        ...q,
+        practiceIndex: this.localPracticeIndex,
+        totalPractice: suite.length
+      },
+      player: {
+        id: this.playerId || 'p_local',
+        balance: parseInt(this.headerXpCount?.textContent, 10) || 100,
+        hasSubmitted: isRevealed,
+        submittedOption: this.localPracticeSubmitted,
+        isCorrect,
+        deltaXp: 0,
+        hasHint: this.localPracticeHintUnlocked,
+        hintText: this.localPracticeHintUnlocked ? q.hint : null,
+        result: isRevealed ? {
+          isCorrect,
+          submittedOption: this.localPracticeSubmitted,
+          correctAnswer: q.answer,
+          deltaXp: 0,
+          balance: parseInt(this.headerXpCount?.textContent, 10) || 100,
+          rank: 1,
+          totalPlayers: 1,
+          isUnscored: true
+        } : null
+      }
+    };
+    this.handleStateUpdate(localState);
+  }
+
   nextPractice() {
+    if (this.isLocalPracticeMode) {
+      const suite = window.PRACTICE_SUITE || [];
+      if (this.localPracticeIndex + 1 < suite.length) {
+        this.startLocalPractice(this.localPracticeIndex + 1);
+      } else {
+        this.exitPractice();
+      }
+      return;
+    }
     if (this.socket.authoritativeEngine) {
       this.socket.authoritativeEngine.nextPracticeQuestion();
       if (this.playerId) {
@@ -275,16 +371,16 @@ class PlayerClient {
   }
 
   exitPractice() {
+    this.isLocalPracticeMode = false;
+    this.localPracticeSubmitted = null;
+    this.localPracticeHintUnlocked = false;
     if (this.socket.authoritativeEngine) {
       this.socket.authoritativeEngine.exitPractice();
       if (this.playerId) {
         const state = this.socket.authoritativeEngine.getPlayerState(this.playerId);
         this.handleStateUpdate(state);
+        return;
       }
-    } else {
-      this.socket.emit('exit_practice', {}, (res) => {
-        if (res && res.state) this.handleStateUpdate(res.state);
-      });
     }
     if (this.playerId) {
       this.showScreen(this.waitingScreen);
@@ -372,6 +468,26 @@ class PlayerClient {
 
   handleStateUpdate(state) {
     if (!state) return;
+    const status = state.status;
+    const isPracticeStatus = (status === 'practice_active' || status === 'practice_reveal');
+
+    // If running local sandbox practice and the Host starts a real round/countdown/standings, exit local practice immediately!
+    if (this.isLocalPracticeMode && !isPracticeStatus && status !== 'lobby') {
+      this.isLocalPracticeMode = false;
+      this.localPracticeSubmitted = null;
+      this.localPracticeHintUnlocked = false;
+    }
+
+    // Preserve local submission state when merging state_update
+    if (state.question?.id) {
+      if (state.player) {
+        state.player.lastQId = state.question.id;
+      }
+    }
+    if (state.currentRound) {
+      this.lastRoundSeen = state.currentRound;
+    }
+
     this.currentState = state;
 
     if (state.serverTime) {
@@ -382,10 +498,24 @@ class PlayerClient {
       this.updateHeaderXp(state.player.balance);
     }
 
-    const status = state.status;
+    // Auto-hide practice invitation when live game is running
+    const isLiveGame = (status !== 'lobby' && !isPracticeStatus);
+    if (isLiveGame) {
+      if (this.waitingPracticeContainer) this.waitingPracticeContainer.style.display = 'none';
+      if (this.lobbyPracticeContainer) this.lobbyPracticeContainer.style.display = 'none';
+    } else {
+      if (this.waitingPracticeContainer) this.waitingPracticeContainer.style.display = 'block';
+      if (this.lobbyPracticeContainer) this.lobbyPracticeContainer.style.display = 'flex';
+    }
 
-    if (status === 'lobby' || status === 'intro') {
+    if (status === 'lobby') {
       if (this.playerId) {
+        if (this.waitingStageIcon) this.waitingStageIcon.textContent = '👋';
+        this.welcomePlayerName.textContent = `You’re in, ${this.displayName}!`;
+        if (this.waitingStatusText) this.waitingStatusText.textContent = 'Waiting for the host to launch the round.';
+        if (this.waitingCountdownHero) this.waitingCountdownHero.style.display = 'none';
+        if (this.waitingBalanceBadge) this.waitingBalanceBadge.style.display = 'inline-flex';
+        if (this.roundLoreCard) this.roundLoreCard.style.display = 'none';
         this.showScreen(this.waitingScreen);
       } else {
         this.showScreen(this.lobbyScreen);
@@ -393,27 +523,52 @@ class PlayerClient {
       return;
     }
 
-    // Auto-hide practice invitation & eject local practice when live game is running
-    const isLiveGame = (status !== 'lobby' && status !== 'practice_active' && status !== 'practice_reveal');
-    if (isLiveGame) {
-      if (this.waitingPracticeContainer) this.waitingPracticeContainer.style.display = 'none';
-      if (this.lobbyPracticeContainer) this.lobbyPracticeContainer.style.display = 'none';
-      if (this.isLocalPracticeMode) {
-        this.isLocalPracticeMode = false;
-      }
-    } else {
-      if (this.waitingPracticeContainer) this.waitingPracticeContainer.style.display = 'block';
-      if (this.lobbyPracticeContainer) this.lobbyPracticeContainer.style.display = 'flex';
+    if (status === 'intro') {
+      this.showScreen(this.waitingScreen);
+      if (this.waitingStageIcon) this.waitingStageIcon.textContent = '📜';
+      this.welcomePlayerName.textContent = '1950: The Imitation Game';
+      if (this.waitingStatusText) this.waitingStatusText.textContent = 'Event launched! Follow the opening intro on the projector — Round 1 begins momentarily.';
+      if (this.waitingCountdownHero) this.waitingCountdownHero.style.display = 'none';
+      if (this.roundLoreCard) this.roundLoreCard.style.display = 'none';
+      return;
     }
 
     if (status === 'round_intro' || status === 'countdown') {
       this.showScreen(this.waitingScreen);
-      this.welcomePlayerName.textContent = status === 'countdown' ? 'Get Ready...' : `Round ${state.currentRound}: ${state.roundTitle || ''}`;
-      
+      const isTB = Boolean(state.isTiebreaker || state.currentRound === 4);
+      if (status === 'countdown') {
+        if (this.waitingStageIcon) this.waitingStageIcon.textContent = '⏱️';
+        this.welcomePlayerName.textContent = isTB ? '⚡ Tiebreaker Launching!' : `Round ${state.currentRound} · Get Ready!`;
+        if (this.waitingStatusText) this.waitingStatusText.textContent = 'Question opening in...';
+        if (this.waitingCountdownHero) {
+          this.waitingCountdownHero.style.display = 'block';
+          let c = 3;
+          this.waitingCountdownHero.textContent = c;
+          if (this._cdInterval) clearInterval(this._cdInterval);
+          this._cdInterval = setInterval(() => {
+            c--;
+            if (c > 0 && this.waitingCountdownHero) {
+              this.waitingCountdownHero.textContent = c;
+            } else {
+              clearInterval(this._cdInterval);
+            }
+          }, 900);
+        }
+      } else {
+        if (this.waitingStageIcon) this.waitingStageIcon.textContent = isTB ? '⚡' : '🚀';
+        this.welcomePlayerName.textContent = isTB
+          ? `⚡ ${state.roundTitle || 'Sudden-Death Tiebreaker'}`
+          : `Round ${state.currentRound}: ${state.roundTitle || ''}`;
+        if (this.waitingStatusText) this.waitingStatusText.textContent = 'Round launched! Question 1 is about to start.';
+        if (this.waitingCountdownHero) this.waitingCountdownHero.style.display = 'none';
+      }
+
       // Display Inter-round Lore Backstory
       if (status === 'round_intro' && state.roundLore && this.roundLoreCard) {
         this.roundLoreCard.style.display = 'block';
-        if (this.roundLoreTag) this.roundLoreTag.textContent = `ROUND ${state.currentRound}: ${state.roundTitle || ''}`;
+        if (this.roundLoreTag) {
+          this.roundLoreTag.textContent = isTB ? '⚡ TIEBREAKER (5 QUESTIONS · +50 SPEED BONUS)' : `ROUND ${state.currentRound}: ${state.roundTitle || ''}`;
+        }
         if (this.roundLoreTitle) this.roundLoreTitle.textContent = state.roundSubtitle || 'Historical Context';
         if (this.roundLoreText) this.roundLoreText.textContent = state.roundLore;
       } else if (this.roundLoreCard) {
@@ -424,13 +579,19 @@ class PlayerClient {
       this.roundLoreCard.style.display = 'none';
     }
 
+    if (this._cdInterval) {
+      clearInterval(this._cdInterval);
+      this._cdInterval = null;
+    }
+    if (this.waitingCountdownHero) this.waitingCountdownHero.style.display = 'none';
+
     if (status === 'round_standings' || status === 'finished') {
-      this.renderStandings(state.standings || []);
+      this.renderStandings(state.standings || [], state);
       this.showScreen(this.standingsScreen);
       return;
     }
 
-    if (status === 'question_active' || status === 'audio_playback' || status === 'locked' || status === 'reveal' || status === 'practice_active' || status === 'practice_reveal' || status === 'showdown_voting' || status === 'showdown_reveal') {
+    if (status === 'question_active' || status === 'audio_playback' || status === 'locked' || status === 'reveal' || isPracticeStatus) {
       this.renderQuestionScreen(state);
       this.showScreen(this.questionScreen);
       return;
@@ -459,7 +620,7 @@ class PlayerClient {
       }
     }
 
-    const isTiebreaker = Boolean(state.isTiebreaker || state.currentRound === 5 || q?.isTiebreaker);
+    const isTiebreaker = Boolean(state.isTiebreaker || state.currentRound === 4 || q?.isTiebreaker);
     if (isPractice) {
       this.questionCategory.textContent = q.title || 'PRACTICE QUESTION';
     } else if (isTiebreaker) {
@@ -495,7 +656,6 @@ class PlayerClient {
       this.mediaContainer.style.display = 'flex';
       this.audioListenBox.style.display = 'none';
       this.passagesContainer.style.display = 'none';
-      this.showdownContainer.style.display = 'none';
       
       const targetSrc = `./media/${q.mediaId}.png`;
       this.questionImage.src = targetSrc;
@@ -509,7 +669,6 @@ class PlayerClient {
       this.mediaContainer.style.display = 'none';
       this.audioListenBox.style.display = 'flex';
       this.passagesContainer.style.display = 'none';
-      this.showdownContainer.style.display = 'none';
 
       if (this.playerAudioSubject) {
         this.playerAudioSubject.textContent = q.subject || 'Inspecting Audio Cadence & Voice';
@@ -534,21 +693,8 @@ class PlayerClient {
       this.mediaContainer.style.display = 'none';
       this.audioListenBox.style.display = 'none';
       this.passagesContainer.style.display = 'flex';
-      this.showdownContainer.style.display = 'none';
       this.passageAText.textContent = q.passage1 || q.passageA || '';
       this.passageBText.textContent = q.passage2 || q.passageB || '';
-    } else if (status === 'showdown_voting' || status === 'showdown_reveal' || (isPractice && q.type === 'showdown')) {
-      if (this.playerAudioElement && !this.playerAudioElement.paused) {
-        this.playerAudioElement.pause();
-      }
-      this.mediaContainer.style.display = 'none';
-      this.audioListenBox.style.display = 'none';
-      this.passagesContainer.style.display = 'none';
-      this.showdownContainer.style.display = 'flex';
-      const cards = q.showdownCards || state.showdownCards || {};
-      this.responseAText.textContent = cards['Response A']?.text || '';
-      this.responseBText.textContent = cards['Response B']?.text || '';
-      this.responseCText.textContent = cards['Response C']?.text || '';
     } else {
       if (this.playerAudioElement && !this.playerAudioElement.paused) {
         this.playerAudioElement.pause();
@@ -556,30 +702,15 @@ class PlayerClient {
       this.mediaContainer.style.display = 'none';
       this.audioListenBox.style.display = 'none';
       this.passagesContainer.style.display = 'none';
-      this.showdownContainer.style.display = 'none';
     }
 
     // Stop audio on reveal
-    if ((status === 'reveal' || status === 'practice_reveal' || status === 'showdown_reveal') && this.playerAudioElement && !this.playerAudioElement.paused) {
+    if ((status === 'reveal' || status === 'practice_reveal') && this.playerAudioElement && !this.playerAudioElement.paused) {
       this.playerAudioElement.pause();
     }
 
-    // Creative writing box for Round 4 live duel
-    if (state.currentRound === 4 && (status === 'question_active' || status === 'locked')) {
-      if (this.creativeWritingContainer) {
-        this.creativeWritingContainer.style.display = 'block';
-        if (q.prompt && this.creativePromptText) {
-          this.creativePromptText.textContent = q.prompt;
-        }
-      }
-    } else {
-      if (this.creativeWritingContainer) {
-        this.creativeWritingContainer.style.display = 'none';
-      }
-    }
-
-    // 3. Hint Section (Disabled in Round 4 Showdown and Round 5 Speed Tiebreaker)
-    if (((state.currentRound === 4 || state.currentRound === 5 || isTiebreaker) && !isPractice) || status === 'reveal' || status === 'practice_reveal') {
+    // 3. Hint Section (Disabled in Round 4 Speed Tiebreaker)
+    if (((state.currentRound === 4 || isTiebreaker) && !isPractice) || status === 'reveal' || status === 'practice_reveal') {
       this.hintSection.style.display = 'none';
     } else {
       this.hintSection.style.display = 'block';
@@ -652,10 +783,6 @@ class PlayerClient {
           this.resultHeadline.textContent = res.isCorrect ? '🎉 Correct! (Practice · Unscored)' : 'Nice try! (Practice · Unscored)';
           this.resultHeadline.style.color = res.isCorrect ? 'var(--accent-green)' : 'var(--accent-gold)';
           this.resultStats.textContent = 'Practice never affects your competition XP balance.';
-        } else if (res.isUnscored || state.currentRound === 4) {
-          this.resultHeadline.textContent = res.isCorrect ? '🎉 Spot on! (Fun Finale · Unscored)' : 'Thanks for playing! (Fun Finale · Unscored)';
-          this.resultHeadline.style.color = 'var(--accent-cyan)';
-          this.resultStats.textContent = `Tournament Balance: ${res.balance} XP · Rank: ${res.rank} of ${res.totalPlayers}`;
         } else if (res.speedBonusEarned) {
           const bonusVal = res.speedBonusXp || 50;
           this.resultHeadline.textContent = `⚡ FIRST CORRECT! +${res.deltaXp || (100 + bonusVal)} XP (+${bonusVal} Bonus!)`;
@@ -733,6 +860,13 @@ class PlayerClient {
     const q = this.currentState?.question;
     if (!q) return;
 
+    if (this.isLocalPracticeMode) {
+      this.localPracticeHintUnlocked = true;
+      if (window.soundFX) window.soundFX.playClue();
+      this.renderLocalPracticeState();
+      return;
+    }
+
     const actionId = 'hint_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
 
     this.socket.emit('player_buy_hint', {
@@ -748,6 +882,12 @@ class PlayerClient {
         this.updateHeaderXp(res.balance);
       }
 
+      if (this.currentState?.player) {
+        this.currentState.player.hasHint = true;
+        this.currentState.player.hintText = res.hintText || q.hint;
+        this.currentState.player.lastQId = q.id;
+      }
+
       this.buyHintBtn.style.display = 'none';
       this.hintContentBox.style.display = 'block';
       this.hintTextDisplay.textContent = res.hintText || q.hint || 'Forensic clue unlocked.';
@@ -756,6 +896,13 @@ class PlayerClient {
   }
 
   submitAnswer(questionId, chosenOption) {
+    if (this.isLocalPracticeMode) {
+      this.localPracticeSubmitted = chosenOption;
+      if (window.soundFX) window.soundFX.playLock();
+      this.renderLocalPracticeState();
+      return;
+    }
+
     const actionId = 'sub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
 
     this.socket.emit('player_submit', {
@@ -766,6 +913,16 @@ class PlayerClient {
       if (!res.success) {
         alert(res.error || 'Failed to submit answer.');
         return;
+      }
+
+      if (this.currentState?.player) {
+        this.currentState.player.hasSubmitted = true;
+        this.currentState.player.submittedOption = chosenOption;
+        this.currentState.player.isCorrect = res.isCorrect;
+        this.currentState.player.isFirstCorrect = res.isFirstCorrect;
+        this.currentState.player.speedBonusXp = res.speedBonusXp;
+        this.currentState.player.deltaXp = res.deltaXp;
+        this.currentState.player.lastQId = questionId;
       }
 
       // Update score in header immediately with animation
@@ -826,12 +983,12 @@ class PlayerClient {
         this.lockedScoreDelta.textContent = 'Answer recorded';
         this.lockedScoreDelta.className = 'score-delta-pill';
       }
-      if (res && (res.isUnscored || this.currentState?.isUnscored || this.currentState?.currentRound === 4)) {
+      if (res?.isUnscored) {
         this.lockedScoreDelta.className = 'score-delta-pill';
         this.lockedScoreDelta.style.background = 'rgba(110, 231, 249, 0.15)';
         this.lockedScoreDelta.style.color = 'var(--accent-cyan)';
         this.lockedScoreDelta.style.borderColor = 'rgba(110, 231, 249, 0.3)';
-        this.lockedScoreDelta.textContent = 'Unscored · Live Showdown for Fun';
+        this.lockedScoreDelta.textContent = 'Practice · Unscored';
       }
     }
   }
@@ -884,15 +1041,44 @@ class PlayerClient {
     }
   }
 
-  renderStandings(standings) {
+  renderStandings(standings, state = null) {
+    const isFinal = Boolean(state?.status === 'finished' || state?.isFinalStandings);
+    const roundNum = state?.currentRound || this.lastRoundSeen || 0;
+    if (this.standingsTitle) {
+      if (isFinal) {
+        this.standingsTitle.textContent = roundNum === 4
+          ? '⚡ Final Tiebreaker Podium 🏆'
+          : '🏆 Final Championship Podium';
+      } else if (roundNum > 0) {
+        this.standingsTitle.textContent = `🏆 Round ${roundNum} Leaderboard`;
+      } else {
+        this.standingsTitle.textContent = '🏆 Live Leaderboard';
+      }
+    }
+    if (this.standingsSubtitle) {
+      this.standingsSubtitle.textContent = isFinal
+        ? 'Final tournament rankings & winners'
+        : `Standings after Round ${roundNum || ''} · Next round starting soon`;
+    }
+    if (this.myStandingBanner) {
+      const me = standings.find(s => s.playerId === this.playerId);
+      if (me) {
+        this.myStandingBanner.style.display = 'block';
+        this.myStandingBanner.textContent = `Your Position: #${me.rank} of ${standings.length} · ${me.balance} XP`;
+      } else {
+        this.myStandingBanner.style.display = 'none';
+      }
+    }
+
     this.standingsTableBody.innerHTML = '';
     standings.forEach(s => {
       const row = document.createElement('tr');
       if (s.playerId === this.playerId) {
         row.classList.add('highlight-me');
       }
+      const medal = s.rank === 1 ? '🥇' : (s.rank === 2 ? '🥈' : (s.rank === 3 ? '🥉' : `#${s.rank}`));
       row.innerHTML = `
-        <td class="rank-col">${s.rank}</td>
+        <td class="rank-col">${medal}</td>
         <td>${s.displayName}${s.playerId === this.playerId ? ' (You)' : ''}</td>
         <td style="text-align: right; font-family: var(--font-mono); font-weight: 700;">${s.balance} XP</td>
       `;

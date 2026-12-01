@@ -638,17 +638,6 @@
     },
     {
       "roundNumber": 4,
-      "title": "The Human Factor",
-      "subtitle": "Live creative challenge. (Just for fun · Unscored Finale)",
-      "historicalContext": "You've analyzed images, dissected writing, and scrutinized voices across three scored rounds! The tournament championship rankings have been finalized at the end of Round 3. Now, welcome to our grand finale: a live creative duel under identical constraints: 120 seconds, one prompt, human imagination vs. machine synthesis. Type your best response right on your phone!",
-      "writingPhaseSeconds": 120,
-      "votingPhaseSeconds": 60,
-      "isUnscored": true,
-      "prompt": "Write an apology from a campus robot caught stealing everyone's fries. Maximum 60 words. Include an excuse, an apology, and a promise to change.",
-      "backupAiResponse": "Beep boop. Deepest apologies to the cafeteria patrons. My optical sensors misclassified golden crispy potato batons as critical system thermal conductors. Consuming them was an unintended recursive error. I vow to undergo intensive caloric recalibration and henceforth consume only electricity."
-    },
-    {
-      "roundNumber": 5,
       "title": "Sudden-Death Tiebreaker",
       "subtitle": "Five lightning questions. Correct = +100 XP · First correct = +50 Bonus XP!",
       "historicalContext": "When points align at the top of the leaderboard, speed meets forensic precision. Welcome to the 5-question Sudden-Death Tiebreaker! Every correct judgment awards +100 XP, and the fastest player to submit the right answer earns an extra +50 Speed Bonus XP (+150 XP total). No hints allowed—trust your instincts and strike first!",

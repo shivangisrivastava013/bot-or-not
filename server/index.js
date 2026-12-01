@@ -237,8 +237,8 @@ io.on('connection', (socket) => {
       const q = gameManager.getActiveQuestion();
       if (!q) throw new Error('No active question.');
 
-      if (session.currentRound === 4 || session.currentRound === 5) {
-        throw new Error('No hints are allowed during Showdown or Tiebreaker rounds.');
+      if (session.currentRound === 4) {
+        throw new Error('No hints are allowed during the Tiebreaker round.');
       }
 
       const { questionId, actionId } = payload;
@@ -364,6 +364,9 @@ io.on('connection', (socket) => {
           break;
         case 'next_question':
           await gameManager.nextQuestion();
+          break;
+        case 'show_standings':
+          await gameManager.showStandings();
           break;
         case 'prepare_showdown':
           gameManager.prepareShowdownVoting(params.writer1Text, params.writer2Text, params.aiText);

@@ -49,16 +49,12 @@ function validatePack(pack) {
           });
         }
       } else if (roundNum === 4) {
-        // Showdown
-        if (!round.prompt) errors.push('Round 4 Showdown is missing creative writing "prompt".');
-        if (!round.backupAiResponse) errors.push('Round 4 Showdown is missing "backupAiResponse".');
-      } else if (roundNum === 5) {
-        // Tiebreaker
+        // Tiebreaker round (5 questions)
         if (!Array.isArray(round.questions) || round.questions.length !== 5) {
-          errors.push(`Round 5 Tiebreaker must have exactly 5 questions (found ${Array.isArray(round.questions) ? round.questions.length : 0}).`);
+          errors.push(`Round 4 Tiebreaker must have exactly 5 questions (found ${Array.isArray(round.questions) ? round.questions.length : 0}).`);
         } else {
           round.questions.forEach((q, qIndex) => {
-            if (!q.id) errors.push(`Round 5 Question ${qIndex + 1} is missing "id".`);
+            if (!q.id) errors.push(`Round 4 Question ${qIndex + 1} is missing "id".`);
             if (!q.type) errors.push(`Question ${q.id || qIndex + 1} is missing "type".`);
             if (!q.answer) errors.push(`Question ${q.id || qIndex + 1} is missing "answer".`);
             if (!q.tell) errors.push(`Question ${q.id || qIndex + 1} is missing "tell".`);
