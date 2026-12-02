@@ -238,8 +238,10 @@ io.on('connection', (socket) => {
         throw new Error(subRes.reason);
       }
 
+      const currentScore = await scoring.getPlayerScore(session.id, info.playerId);
+
       if (typeof callback === 'function') {
-        callback({ success: true, chosenOption });
+        callback({ success: true, chosenOption, balance: currentScore.balance });
       }
 
       // Update state for this player and notify host of new submission count
@@ -463,9 +465,10 @@ io.on('connection', (socket) => {
   // 6. Projector connects with presentation token
   socket.on('projector_join', async (payload, callback) => {
     try {
-      const { token } = payload;
+      const { token, pin } = payload || {};
       const valid = auth.validateProjectorToken(token);
-      if (!valid && process.env.NODE_ENV === 'production') {
+      const pinMatchesSession = Boolean(pin && gameManager.session && gameManager.session.pin === String(pin).trim());
+      if (!valid && !pinMatchesSession && process.env.NODE_ENV === 'production') {
         throw new Error('Invalid or expired presentation token.');
       }
 

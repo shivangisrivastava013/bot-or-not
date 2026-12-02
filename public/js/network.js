@@ -89,10 +89,10 @@ class UniversalNetworkBus {
     this.initP2P();
   }
 
-  async tryConnectBackend(apiBase = '') {
+  async tryConnectBackend(apiBase = '', attempt = 1) {
     try {
       const controller = new AbortController();
-      const t = setTimeout(() => controller.abort(), 1500);
+      const t = setTimeout(() => controller.abort(), 8000);
       const resp = await fetch(`${apiBase}/api/health`, { signal: controller.signal, credentials: 'include' });
       clearTimeout(t);
       const ct = resp.headers.get('content-type') || '';
@@ -136,7 +136,11 @@ class UniversalNetworkBus {
       });
 
       return true;
-    } catch {
+    } catch (err) {
+      if (attempt < 2 && apiBase) {
+        await new Promise(r => setTimeout(r, 1000));
+        return this.tryConnectBackend(apiBase, attempt + 1);
+      }
       return false;
     }
   }

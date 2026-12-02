@@ -114,21 +114,23 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   bus.on('connect', () => {
-    stageConnectionStatus.textContent = 'Connected to room ' + (stagePinDisplay.textContent || pin || '');
+    stageConnectionStatus.textContent = 'Connected to room ' + (stagePinDisplay.textContent !== '------' ? stagePinDisplay.textContent : (pin || ''));
     stageConnectionStatus.style.color = 'var(--accent-green)';
     joinProjectorRoom();
   });
 
   bus.on('disconnect', () => {
-    stageConnectionStatus.textContent = 'Disconnected · Reconnecting...';
-    stageConnectionStatus.style.color = 'var(--accent-red)';
+    stageConnectionStatus.textContent = 'Connecting to Host...';
+    stageConnectionStatus.style.color = 'var(--accent-gold)';
   });
 
   await bus.init('projector');
   if (bus.mode === 'p2p' && pin) {
     await bus.setupClientP2P(pin);
   }
-  joinProjectorRoom();
+  if (bus.connected || bus.mode === 'p2p') {
+    joinProjectorRoom();
+  }
 
   function hideAllViews() {
     stageLobby.style.display = 'none';

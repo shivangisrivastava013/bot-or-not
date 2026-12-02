@@ -466,6 +466,7 @@ class PlayerClient {
     if (this.playerXpBadge) this.playerXpBadge.style.display = 'flex';
     if (this.headerXpCount) this.headerXpCount.textContent = balance;
     if (this.lockedCurrentScore) this.lockedCurrentScore.textContent = balance;
+    if (this.waitingXpBalance) this.waitingXpBalance.textContent = balance;
   }
 
   showScreen(screen) {
@@ -774,9 +775,11 @@ class PlayerClient {
 
     // 5. Lock confirmation banner (Private until host reveal)
     if (player.hasSubmitted) {
+      const isRevealedStatus = (status === 'reveal' || status === 'practice_reveal' || status === 'showdown_reveal');
       this.showLockConfirmation(player.submittedOption, {
         balance: player.balance,
-        isUnscored: Boolean(isPractice || q?.isUnscored)
+        isUnscored: Boolean(isPractice || q?.isUnscored),
+        revealedResult: isRevealedStatus ? player.result : null
       });
     } else {
       if (this.lockConfirmationBanner) {
@@ -856,7 +859,8 @@ class PlayerClient {
   }
 
   showHintConfirmation() {
-    const currentBalance = parseInt(this.headerXpCount.textContent, 10) || 100;
+    const parsed = parseInt(this.headerXpCount?.textContent, 10);
+    const currentBalance = Number.isFinite(parsed) ? parsed : 100;
     const isPractice = this.currentState?.question?.isPractice;
 
     if (isPractice) {
@@ -895,6 +899,9 @@ class PlayerClient {
       }
 
       if (this.currentState?.player) {
+        if (res.balance !== undefined && !q.isPractice) {
+          this.currentState.player.balance = res.balance;
+        }
         this.currentState.player.hasHint = true;
         this.currentState.player.hintText = res.hintText || q.hint;
         this.currentState.player.lastQId = q.id;
@@ -931,6 +938,9 @@ class PlayerClient {
         this.currentState.player.hasSubmitted = true;
         this.currentState.player.submittedOption = chosenOption;
         this.currentState.player.lastQId = questionId;
+        if (res.balance !== undefined) {
+          this.currentState.player.balance = res.balance;
+        }
       }
 
       if (res.balance !== undefined) {
@@ -962,7 +972,8 @@ class PlayerClient {
     if (this.lockedAnswerText) {
       this.lockedAnswerText.textContent = `Choice: ${chosenOption} (Locked in)`;
     }
-    const currentScore = res?.balance !== undefined ? res.balance : (parseInt(this.headerXpCount?.textContent, 10) || 100);
+    const parsedHeader = parseInt(this.headerXpCount?.textContent, 10);
+    const currentScore = res?.balance !== undefined ? res.balance : (Number.isFinite(parsedHeader) ? parsedHeader : 100);
     if (this.lockedCurrentScore) {
       this.lockedCurrentScore.textContent = currentScore;
     }
@@ -976,6 +987,15 @@ class PlayerClient {
         this.lockedScoreDelta.style.color = 'var(--accent-cyan)';
         this.lockedScoreDelta.style.borderColor = 'rgba(110, 231, 249, 0.3)';
         this.lockedScoreDelta.textContent = 'Practice · Unscored';
+      } else if (res?.revealedResult) {
+        if (res.revealedResult.isCorrect) {
+          this.lockedScoreDelta.className = 'score-delta-pill correct';
+          this.lockedScoreDelta.textContent = `+${res.revealedResult.deltaXp || 100} XP credited`;
+        } else {
+          this.lockedScoreDelta.className = 'score-delta-pill';
+          this.lockedScoreDelta.style.color = 'var(--accent-red)';
+          this.lockedScoreDelta.textContent = '0 XP (Incorrect)';
+        }
       } else {
         this.lockedScoreDelta.className = 'score-delta-pill';
         this.lockedScoreDelta.textContent = 'Locked · Results awarded at host reveal';

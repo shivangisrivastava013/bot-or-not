@@ -105,15 +105,37 @@ function releaseHostLease(hostToken) {
   return false;
 }
 
+function getTokenSigningKey() {
+  return process.env.SESSION_SECRET || process.env.HOST_PASSWORD_HASH || 'bot_or_not_ephemeral_dev_key';
+}
+
 // Issue restricted presentation token for projector
 function issueProjectorToken(sessionId) {
-  const token = 'proj_' + crypto.randomBytes(16).toString('hex');
-  projectorTokens.set(token, { sessionId, createdAt: Date.now() });
+  const sid = sessionId || 'default';
+  const nonce = crypto.randomBytes(8).toString('hex');
+  const payload = `${sid}.${nonce}`;
+  const sig = crypto.createHmac('sha256', getTokenSigningKey()).update(payload).digest('hex').slice(0, 24);
+  const token = `proj_${payload}.${sig}`;
+  projectorTokens.set(token, { sessionId: sid, createdAt: Date.now() });
   return token;
 }
 
 function validateProjectorToken(token) {
-  return projectorTokens.get(token) || null;
+  if (!token || typeof token !== 'string') return null;
+  if (projectorTokens.has(token)) {
+    return projectorTokens.get(token);
+  }
+  if (!token.startsWith('proj_')) return null;
+  const parts = token.slice(5).split('.');
+  if (parts.length !== 3) return null;
+  const [sid, nonce, sig] = parts;
+  const payload = `${sid}.${nonce}`;
+  const expectedSig = crypto.createHmac('sha256', getTokenSigningKey()).update(payload).digest('hex').slice(0, 24);
+  if (sig.length !== expectedSig.length) return null;
+  if (crypto.timingSafeEqual(Buffer.from(sig, 'utf8'), Buffer.from(expectedSig, 'utf8'))) {
+    return { sessionId: sid };
+  }
+  return null;
 }
 
 // Issue writer token for Round 4 live showdown

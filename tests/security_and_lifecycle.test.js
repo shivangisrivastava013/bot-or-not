@@ -162,3 +162,26 @@ test('Audit #4 & #5: Server persists session state & shuffles question order onc
   );
   assert.strictEqual(p.balance, 100);
 });
+
+test('Hint deduction (-25 XP), reveal credit (+100 XP), and nextQuestion safety net credit', async () => {
+  const gm = new GameManager(mockIo);
+  await gm.initialize();
+  const s = await gm.createSession();
+  const joined = await gm.joinPlayer(s.pin, 'HintTester');
+
+  await gm.startRoundIntro(1);
+  await gm.launchCurrentQuestion();
+
+  const q1 = gm.getActiveQuestion();
+  const hintRes = await scoring.purchaseHint(s.id, joined.player.id, q1.id, 'hint_1');
+  assert.strictEqual(hintRes.success, true);
+  assert.strictEqual(hintRes.balance, 75);
+
+  await scoring.submitAnswer(s.id, joined.player.id, q1.id, q1.answer, true, 'sub_1');
+  assert.strictEqual((await scoring.getPlayerScore(s.id, joined.player.id)).balance, 75);
+
+  // Even if Host advances directly via nextQuestion() without clicking revealAnswer(), points are credited!
+  await gm.nextQuestion();
+  gm.clearTimers();
+  assert.strictEqual((await scoring.getPlayerScore(s.id, joined.player.id)).balance, 175);
+});

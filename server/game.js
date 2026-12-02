@@ -551,7 +551,7 @@ class GameManager {
       });
     }
 
-    this.broadcastState();
+    await this.broadcastState();
   }
 
   async showStandings() {
@@ -564,7 +564,19 @@ class GameManager {
 
   async nextQuestion() {
     if (!this.session) return;
-    const { currentRound, currentQuestionIndex, structuredRounds } = this.session;
+    const { currentRound, currentQuestionIndex, structuredRounds, status } = this.session;
+
+    // Ensure points for the current scored question are credited before advancing even if Host skips manual Reveal
+    if (status === 'question_active' || status === 'locked' || status === 'audio_playback') {
+      const activeQ = this.getActiveQuestion();
+      const activeRoundObj = (currentRound >= 1 && currentRound <= 4) ? structuredRounds[currentRound - 1] : null;
+      if (activeQ && !activeQ.isPractice && !activeRoundObj?.isUnscored) {
+        await scoring.processQuestionReveal(this.session.id, activeQ.id, {
+          isTiebreaker: Boolean(activeRoundObj?.isTiebreaker || currentRound === 4),
+          speedBonusXp: activeRoundObj?.speedBonusXp || 50
+        });
+      }
+    }
 
     if (currentRound >= 1 && currentRound <= 4) {
       const round = structuredRounds[currentRound - 1];
@@ -581,7 +593,7 @@ class GameManager {
           this.session.status = 'round_standings';
           this.session.revision++;
           this.clearTimers();
-          this.broadcastState();
+          await this.broadcastState();
         }
       }
     } else {

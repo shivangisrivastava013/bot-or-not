@@ -637,7 +637,19 @@ class ClientGameManager {
 
   async nextQuestion() {
     if (!this.session) return;
-    const { currentRound, currentQuestionIndex, structuredRounds } = this.session;
+    const { currentRound, currentQuestionIndex, structuredRounds, status } = this.session;
+    if (status === 'question_active' || status === 'locked' || status === 'audio_playback') {
+      const q = this.getActiveQuestion();
+      const rObj = (currentRound >= 1 && currentRound <= 4) ? structuredRounds[currentRound - 1] : null;
+      if (q && !q.isPractice && !rObj?.isUnscored) {
+        await ClientScoringEngine.processReveal(
+          this.session.id,
+          q.id,
+          Boolean(rObj?.isTiebreaker || currentRound === 4),
+          rObj?.speedBonusXp || 50
+        );
+      }
+    }
     if (currentRound >= 1 && currentRound <= 4) {
       const round = structuredRounds[currentRound - 1];
       if (round && round.questions && currentQuestionIndex + 1 < round.questions.length) {
