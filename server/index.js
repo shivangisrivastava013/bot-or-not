@@ -22,12 +22,14 @@ if (!HOST_PASSWORD_HASH && process.env.NODE_ENV !== 'production') {
   console.log(`[AUTH] No HOST_PASSWORD_HASH set. Generated temporary dev password: ${ephemeralPwd}`);
 }
 
+const NORMALIZED_PUBLIC_ORIGIN = (process.env.PUBLIC_ORIGIN || '').trim().replace(/\/+$/, '');
+
 const app = express();
 app.set('trust proxy', 1);
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: process.env.PUBLIC_ORIGIN || '*',
+    origin: NORMALIZED_PUBLIC_ORIGIN || '*',
     methods: ['GET', 'POST'],
     credentials: true
   }
@@ -35,7 +37,7 @@ const io = new Server(server, {
 
 // Configure CORS for separate static frontends (e.g., Vercel custom domain -> backend API)
 app.use((req, res, next) => {
-  const allowedOrigin = process.env.PUBLIC_ORIGIN || req.headers.origin || '*';
+  const allowedOrigin = NORMALIZED_PUBLIC_ORIGIN || req.headers.origin || '*';
   res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
