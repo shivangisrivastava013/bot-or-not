@@ -448,6 +448,19 @@ class PlayerClient {
     });
   }
 
+  clearPlayerSession() {
+    this.playerToken = null;
+    this.playerId = null;
+    this.roomPin = null;
+    localStorage.removeItem('bot_or_not_player_token');
+    localStorage.removeItem('bot_or_not_player_id');
+    localStorage.removeItem('bot_or_not_display_name');
+    localStorage.removeItem('bot_or_not_room_pin');
+    if (this.playerXpBadge) this.playerXpBadge.style.display = 'none';
+    if (this.pinInput) this.pinInput.value = '';
+    this.showScreen(this.lobbyScreen);
+  }
+
   reconnect() {
     if (!this.playerToken || !this.roomPin) return;
     this.socket.emit('player_join', {
@@ -458,6 +471,8 @@ class PlayerClient {
       if (res && res.success) {
         this.updateHeaderXp(res.balance);
         this.handleStateUpdate(res.state);
+      } else if (res && !res.success && /pin/i.test(res.error || '')) {
+        this.clearPlayerSession();
       }
     });
   }
@@ -483,6 +498,10 @@ class PlayerClient {
 
   handleStateUpdate(state) {
     if (!state) return;
+    if (state.sessionReset) {
+      this.clearPlayerSession();
+      return;
+    }
     const status = state.status;
     const isPracticeStatus = (status === 'practice_active' || status === 'practice_reveal');
 

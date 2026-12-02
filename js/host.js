@@ -70,6 +70,7 @@ class HostClient {
 
     this.hManualAdjustBtn = document.getElementById('hManualAdjustBtn');
     this.hExportResultsBtn = document.getElementById('hExportResultsBtn');
+    this.hNewSessionBtn = document.getElementById('hNewSessionBtn');
   }
 
   bindEvents() {
@@ -144,6 +145,15 @@ class HostClient {
     this.hExportResultsBtn.addEventListener('click', () => {
       this.exportResultsCsv();
     });
+
+    // New Game / Reset Session
+    if (this.hNewSessionBtn) {
+      this.hNewSessionBtn.addEventListener('click', () => {
+        if (confirm('Start a brand-new game session with a new Room PIN and reset all test players & scores?')) {
+          this.sendAction('create_session');
+        }
+      });
+    }
 
     // Host state listener
     this.socket.on('host_state_update', (state) => {
@@ -233,6 +243,9 @@ class HostClient {
   sendAction(action, params = {}) {
     if (this.localEngine) {
       switch (action) {
+        case 'create_session':
+          this.localEngine.initSession(Math.floor(100000 + Math.random() * 900000).toString());
+          break;
         case 'quick_start':
           this.localEngine.startQuickGame();
           break;

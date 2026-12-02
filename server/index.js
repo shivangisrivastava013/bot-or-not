@@ -369,9 +369,28 @@ io.on('connection', (socket) => {
       const { action, params } = payload;
 
       switch (action) {
-        case 'create_session':
+        case 'create_session': {
           await gameManager.createSession(params?.pack || null);
+          const newSessionId = gameManager.session.id;
+          for (const [sockId, sInfo] of Array.from(gameManager.connectedSockets.entries())) {
+            const clientSock = io.sockets.sockets.get(sockId);
+            if (!clientSock) continue;
+            if (sInfo.role === 'host') {
+              clientSock.join(`host_${newSessionId}`);
+            } else if (sInfo.role === 'projector') {
+              clientSock.join(`projector_${newSessionId}`);
+            } else if (sInfo.role === 'player') {
+              gameManager.connectedSockets.delete(sockId);
+              clientSock.emit('player_state_update', {
+                status: 'lobby',
+                pin: gameManager.session.pin,
+                sessionReset: true
+              });
+            }
+          }
+          await gameManager.broadcastState();
           break;
+        }
         case 'quick_start':
           await gameManager.startRoundIntro(1);
           await gameManager.startPreparationCountdown();
