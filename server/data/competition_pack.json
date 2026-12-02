@@ -433,7 +433,7 @@
         {
           "id": "r3_q1",
           "type": "audio",
-          "subject": "Train station announcement (London Underground)",
+          "subject": "Train station arrival announcement",
           "prompt": "Is this a human recording or a synthetic voice?",
           "mediaId": "audio_track_01",
           "options": [
@@ -450,7 +450,7 @@
         {
           "id": "r3_q2",
           "type": "audio",
-          "subject": "Club announcement memo (Neural Speech)",
+          "subject": "Student club event announcement",
           "prompt": "Is this a human recording or a synthetic voice?",
           "mediaId": "audio_track_02",
           "options": [
@@ -467,7 +467,7 @@
         {
           "id": "r3_q3",
           "type": "audio",
-          "subject": "Urgent voicemail message (Neural Speech)",
+          "subject": "Urgent voicemail message",
           "prompt": "Is this a human recording or a synthetic voice?",
           "mediaId": "audio_track_03",
           "options": [
@@ -484,7 +484,7 @@
         {
           "id": "r3_q4",
           "type": "audio",
-          "subject": "Classic screwball comedy dialogue banter (1940)",
+          "subject": "Fast-paced dialogue exchange",
           "prompt": "Is this a human recording or a synthetic voice?",
           "mediaId": "audio_track_04",
           "options": [
@@ -501,7 +501,7 @@
         {
           "id": "r3_q5",
           "type": "audio",
-          "subject": "Penn Station platform departure announcement",
+          "subject": "Railway platform departure announcement",
           "prompt": "Is this a human recording or a synthetic voice?",
           "mediaId": "audio_track_05",
           "options": [
@@ -518,7 +518,7 @@
         {
           "id": "r3_q6",
           "type": "audio",
-          "subject": "Deep learning documentary narration (Neural Speech)",
+          "subject": "Technology documentary narration",
           "prompt": "Is this a human recording or a synthetic voice?",
           "mediaId": "audio_track_06",
           "options": [
@@ -535,7 +535,7 @@
         {
           "id": "r3_q7",
           "type": "audio",
-          "subject": "Presidential address to space agency (1986)",
+          "subject": "Official address to space agency staff",
           "prompt": "Is this a human recording or a synthetic voice?",
           "mediaId": "audio_track_07",
           "options": [
@@ -552,7 +552,7 @@
         {
           "id": "r3_q8",
           "type": "audio",
-          "subject": "International airport gate announcement (Neural Speech)",
+          "subject": "International airport gate announcement",
           "prompt": "Is this a human recording or a synthetic voice?",
           "mediaId": "audio_track_08",
           "options": [
@@ -569,7 +569,7 @@
         {
           "id": "r3_q9",
           "type": "audio",
-          "subject": "Apollo 11 Lunar Landing radio transmission (1969)",
+          "subject": "Space mission radio transmission",
           "prompt": "Is this a human recording or a synthetic voice?",
           "mediaId": "audio_track_09",
           "options": [
@@ -586,7 +586,7 @@
         {
           "id": "r3_q10",
           "type": "audio",
-          "subject": "Technology podcast introduction (Neural Speech)",
+          "subject": "Technology podcast introduction",
           "prompt": "Is this a human recording or a synthetic voice?",
           "mediaId": "audio_track_10",
           "options": [
@@ -603,7 +603,7 @@
         {
           "id": "r3_q11",
           "type": "audio",
-          "subject": "Space Shuttle STS-7 cockpit voice communication (1983)",
+          "subject": "Mission cockpit voice communication",
           "prompt": "Is this a human recording or a synthetic voice?",
           "mediaId": "audio_track_11",
           "options": [
@@ -620,7 +620,7 @@
         {
           "id": "r3_q12",
           "type": "audio",
-          "subject": "Morning radio weather forecast (Neural Speech)",
+          "subject": "Morning radio weather forecast",
           "prompt": "Is this a human recording or a synthetic voice?",
           "mediaId": "audio_track_12",
           "options": [

@@ -185,3 +185,13 @@ test('Hint deduction (-25 XP), reveal credit (+100 XP), and nextQuestion safety 
   gm.clearTimers();
   assert.strictEqual((await scoring.getPlayerScore(s.id, joined.player.id)).balance, 175);
 });
+
+test('Question titles and subjects never leak Human vs AI provenance before reveal', () => {
+  const packData = JSON.parse(fs.readFileSync(path.join(__dirname, '../server/data/competition_pack.json'), 'utf-8'));
+  for (const round of packData.rounds) {
+    for (const q of round.questions || []) {
+      const heading = `${q.title || ''} ${q.subject || ''}`;
+      assert.doesNotMatch(heading, /neural speech|ai-generated|human recording|photographed|\(19\d\d\)|london underground|penn station|apollo 11|sts-7/i, `Spoiler found in ${q.id} heading: ${heading}`);
+    }
+  }
+});
