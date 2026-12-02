@@ -105,6 +105,8 @@ class PlayerClient {
     this.myStandingBanner = document.getElementById('myStandingBanner');
     this.standingsTableBody = document.getElementById('standingsTableBody');
     this.connectionDot = document.getElementById('connectionDot');
+    this.connectionStatusLabel = document.getElementById('connectionStatusLabel');
+    this.reconnectBanner = document.getElementById('reconnectBanner');
     this.isLocalPracticeMode = false;
     this.localPracticeIndex = 0;
     this.localPracticeSubmitted = null;
@@ -285,14 +287,26 @@ class PlayerClient {
     });
 
     this.socket.on('connect', () => {
-      this.connectionDot.classList.remove('disconnected');
+      if (this.connectionDot) this.connectionDot.classList.remove('disconnected');
+      if (this.connectionStatusLabel) {
+        this.connectionStatusLabel.textContent = 'Connected';
+        this.connectionStatusLabel.style.color = 'var(--accent-green)';
+      }
+      if (this.reconnectBanner) this.reconnectBanner.style.display = 'none';
       if (this.playerToken && this.roomPin) {
         this.reconnect();
       }
     });
 
     this.socket.on('disconnect', () => {
-      this.connectionDot.classList.add('disconnected');
+      if (this.connectionDot) this.connectionDot.classList.add('disconnected');
+      if (this.connectionStatusLabel) {
+        this.connectionStatusLabel.textContent = 'Offline';
+        this.connectionStatusLabel.style.color = 'var(--accent-red)';
+      }
+      if (this.reconnectBanner && this.playerId) {
+        this.reconnectBanner.style.display = 'block';
+      }
     });
   }
 
@@ -651,19 +665,16 @@ class PlayerClient {
       this.questionTimer.textContent = 'Untimed';
     }
 
-    // 2. Media rendering with robust relative path and fallback
+    // 2. Media rendering via gated backend route (or local public practice media)
     if (q.type === 'image' && q.mediaId) {
       this.mediaContainer.style.display = 'flex';
       this.audioListenBox.style.display = 'none';
       this.passagesContainer.style.display = 'none';
-      
-      const targetSrc = `./media/${q.mediaId}.png`;
+
+      const targetSrc = this.socket.getMediaUrl(q.mediaId, 'image', isPractice);
       this.questionImage.src = targetSrc;
       this.questionImage.onerror = () => {
         console.warn('Image load failed for:', targetSrc);
-        if (!this.questionImage.src.includes('practice_01')) {
-          this.questionImage.src = './media/practice_01.png';
-        }
       };
     } else if (q.type === 'audio') {
       this.mediaContainer.style.display = 'none';
@@ -671,10 +682,14 @@ class PlayerClient {
       this.passagesContainer.style.display = 'none';
 
       if (this.playerAudioSubject) {
-        this.playerAudioSubject.textContent = q.subject || 'Inspecting Audio Cadence & Voice';
+        if (status === 'audio_playback') {
+          this.playerAudioSubject.textContent = '🔊 Playing on stage speaker — voting opens next!';
+        } else {
+          this.playerAudioSubject.textContent = q.subject || 'Inspecting Audio Cadence & Voice';
+        }
       }
 
-      const audioSrc = `./media/${q.mediaId}.mp3`;
+      const audioSrc = this.socket.getMediaUrl(q.mediaId, 'audio', isPractice);
       if (this.playerAudioElement && this.playerAudioElement.dataset.currentMedia !== q.mediaId) {
         this.playerAudioElement.src = audioSrc;
         this.playerAudioElement.dataset.currentMedia = q.mediaId;
@@ -709,8 +724,8 @@ class PlayerClient {
       this.playerAudioElement.pause();
     }
 
-    // 3. Hint Section (Disabled in Round 4 Speed Tiebreaker)
-    if (((state.currentRound === 4 || isTiebreaker) && !isPractice) || status === 'reveal' || status === 'practice_reveal') {
+    // 3. Hint Section (Disabled in Round 4 Speed Tiebreaker or during audio_playback/pause)
+    if (((state.currentRound === 4 || isTiebreaker) && !isPractice) || status === 'audio_playback' || status === 'reveal' || status === 'practice_reveal') {
       this.hintSection.style.display = 'none';
     } else {
       this.hintSection.style.display = 'block';
@@ -726,7 +741,7 @@ class PlayerClient {
           this.buyHintBtn.disabled = false;
         } else {
           this.buyHintBtn.textContent = '🔍 Unlock Forensic Hint (−25 XP)';
-          this.buyHintBtn.disabled = player.hasSubmitted || (player.balance < 25);
+          this.buyHintBtn.disabled = player.hasSubmitted || state.isPaused || (player.balance < 25);
         }
       }
     }
@@ -734,7 +749,7 @@ class PlayerClient {
     // 4. Choices Grid (Equal visual treatment for Human and AI)
     this.choicesGrid.innerHTML = '';
     const options = q.options || ['Photographed', 'AI-generated'];
-    const isLocked = player.hasSubmitted || status === 'locked' || status === 'reveal' || status === 'practice_reveal';
+    const isLocked = player.hasSubmitted || status === 'audio_playback' || state.isPaused || status === 'locked' || status === 'reveal' || status === 'practice_reveal';
 
     options.forEach(opt => {
       const btn = document.createElement('button');
@@ -757,14 +772,11 @@ class PlayerClient {
       this.choicesGrid.appendChild(btn);
     });
 
-    // 5. Lock confirmation banner & Real-Time Score Feedback
+    // 5. Lock confirmation banner (Private until host reveal)
     if (player.hasSubmitted) {
       this.showLockConfirmation(player.submittedOption, {
         balance: player.balance,
-        isCorrect: player.isCorrect,
-        isFirstCorrect: player.isFirstCorrect,
-        speedBonusXp: player.speedBonusXp,
-        deltaXp: player.deltaXp
+        isUnscored: Boolean(isPractice || q?.isUnscored)
       });
     } else {
       if (this.lockConfirmationBanner) {
@@ -918,33 +930,21 @@ class PlayerClient {
       if (this.currentState?.player) {
         this.currentState.player.hasSubmitted = true;
         this.currentState.player.submittedOption = chosenOption;
-        this.currentState.player.isCorrect = res.isCorrect;
-        this.currentState.player.isFirstCorrect = res.isFirstCorrect;
-        this.currentState.player.speedBonusXp = res.speedBonusXp;
-        this.currentState.player.deltaXp = res.deltaXp;
         this.currentState.player.lastQId = questionId;
       }
 
-      // Update score in header immediately with animation
       if (res.balance !== undefined) {
         this.updateHeaderXp(res.balance);
-        if (this.playerXpBadge) {
-          this.playerXpBadge.classList.add('score-pop');
-          setTimeout(() => this.playerXpBadge.classList.remove('score-pop'), 600);
-        }
       }
 
-      // Display locked confirmation and credited score
-      this.showLockConfirmation(chosenOption, res);
+      // Display private locked confirmation without leaking correctness before official reveal
+      this.showLockConfirmation(chosenOption, {
+        balance: res.balance,
+        isUnscored: Boolean(this.currentState?.question?.isPractice)
+      });
 
-      // Sound and particle celebration
       if (window.soundFX) {
-        if (res.isCorrect) {
-          window.soundFX.playCorrect();
-          if (window.confettiFX) window.confettiFX.launch();
-        } else {
-          window.soundFX.playLock();
-        }
+        window.soundFX.playLock();
       }
 
       // Disable choice buttons and mark selected
@@ -970,25 +970,15 @@ class PlayerClient {
       this.lockedScoreDelta.style.background = '';
       this.lockedScoreDelta.style.color = '';
       this.lockedScoreDelta.style.borderColor = '';
-      if (res?.isFirstCorrect) {
-        this.lockedScoreDelta.textContent = `⚡ FIRST CORRECT! +${res.deltaXp || 150} XP (+${res.speedBonusXp || 50} Bonus!)`;
-        this.lockedScoreDelta.className = 'score-delta-pill correct';
-      } else if (res?.isCorrect) {
-        this.lockedScoreDelta.textContent = `+${res.deltaXp || 100} XP credited!`;
-        this.lockedScoreDelta.className = 'score-delta-pill correct';
-      } else if (res?.isCorrect === false) {
-        this.lockedScoreDelta.textContent = '+0 XP (Incorrect)';
-        this.lockedScoreDelta.className = 'score-delta-pill incorrect';
-      } else {
-        this.lockedScoreDelta.textContent = 'Answer recorded';
-        this.lockedScoreDelta.className = 'score-delta-pill';
-      }
       if (res?.isUnscored) {
         this.lockedScoreDelta.className = 'score-delta-pill';
         this.lockedScoreDelta.style.background = 'rgba(110, 231, 249, 0.15)';
         this.lockedScoreDelta.style.color = 'var(--accent-cyan)';
         this.lockedScoreDelta.style.borderColor = 'rgba(110, 231, 249, 0.3)';
         this.lockedScoreDelta.textContent = 'Practice · Unscored';
+      } else {
+        this.lockedScoreDelta.className = 'score-delta-pill';
+        this.lockedScoreDelta.textContent = 'Locked · Results awarded at host reveal';
       }
     }
   }

@@ -10,9 +10,11 @@ class HostClient {
 
     this.initDOM();
     this.bindEvents();
-    if (this.hostToken) {
-      this.authenticateWithToken();
-    }
+    this.socket.on('connect', () => {
+      if (this.hostToken && !this.isAuthorized) {
+        this.authenticateWithToken();
+      }
+    });
   }
 
   initDOM() {
@@ -21,7 +23,11 @@ class HostClient {
     this.closeHostDrawerBtn = document.getElementById('closeHostDrawerBtn');
 
     this.hostAuthGate = document.getElementById('hostAuthGate');
+    this.hostBackendUrlInput = document.getElementById('hostBackendUrlInput');
     this.hostPasswordInput = document.getElementById('hostPasswordInput');
+    if (this.hostBackendUrlInput && this.socket.getApiBase) {
+      this.hostBackendUrlInput.value = this.socket.getApiBase() || '';
+    }
     this.hostLoginBtn = document.getElementById('hostLoginBtn');
     this.hostLoginError = document.getElementById('hostLoginError');
     this.hostControlsPanel = document.getElementById('hostControlsPanel');
@@ -50,6 +56,7 @@ class HostClient {
     this.hPauseTimerBtn = document.getElementById('hPauseTimerBtn');
     this.hResumeTimerBtn = document.getElementById('hResumeTimerBtn');
     this.hReplayAudioBtn = document.getElementById('hReplayAudioBtn');
+    this.hOpenAudioVotingBtn = document.getElementById('hOpenAudioVotingBtn');
 
     this.hostAnswerKeyBox = document.getElementById('hostAnswerKeyBox');
     this.hostAnswerKeyText = document.getElementById('hostAnswerKeyText');
@@ -111,6 +118,9 @@ class HostClient {
     this.hPauseTimerBtn.addEventListener('click', () => this.sendAction('pause_timer'));
     this.hResumeTimerBtn.addEventListener('click', () => this.sendAction('resume_timer'));
     this.hReplayAudioBtn.addEventListener('click', () => this.sendAction('replay_audio'));
+    if (this.hOpenAudioVotingBtn) {
+      this.hOpenAudioVotingBtn.addEventListener('click', () => this.sendAction('open_audio_voting'));
+    }
 
     // Void Question Modal
     this.hVoidQuestionBtn.addEventListener('click', () => {
@@ -145,33 +155,23 @@ class HostClient {
     if (!password) return;
     this.hostLoginError.style.display = 'none';
 
-    const isStatic = window.location.hostname.endsWith('github.io') || window.location.protocol === 'file:';
-
-    if (isStatic) {
-      if (password === 'gwics2026' || password === 'admin') {
-        this.unlockClientConsole();
-        return;
-      } else {
-        this.hostLoginError.textContent = 'Invalid organizer password. Please try again.';
-        this.hostLoginError.style.display = 'block';
-        return;
-      }
+    const customBase = this.hostBackendUrlInput ? this.hostBackendUrlInput.value.trim().replace(/\/+$/, '') : '';
+    if (this.socket.setBackendUrl && this.hostBackendUrlInput) {
+      this.socket.setBackendUrl(customBase);
     }
+    const apiBase = customBase || (this.socket.getApiBase ? this.socket.getApiBase() : '');
 
     try {
-      const resp = await fetch('/api/host/login', {
+      const resp = await fetch(`${apiBase}/api/host/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
         body: JSON.stringify({ password })
       });
 
       const contentType = resp.headers.get('content-type') || '';
       if (!contentType.includes('application/json')) {
-        if (password === 'gwics2026' || password === 'admin') {
-          this.unlockClientConsole();
-          return;
-        }
-        throw new Error('Invalid response from server.');
+        throw new Error('Backend API unreachable at ' + (apiBase || window.location.origin) + '. Deploy or connect your Node server.');
       }
 
       const data = await resp.json();
@@ -181,35 +181,19 @@ class HostClient {
 
       this.hostToken = data.hostToken;
       sessionStorage.setItem('bot_or_not_host_token', this.hostToken);
+
+      if (this.socket.mode !== 'socketio' && this.socket.tryConnectBackend) {
+        await this.socket.tryConnectBackend(apiBase);
+      }
       this.authenticateWithToken();
     } catch (err) {
-      if (password === 'gwics2026' || password === 'admin') {
-        this.unlockClientConsole();
-      } else {
-        this.hostLoginError.textContent = 'Invalid organizer password. Please try again.';
-        this.hostLoginError.style.display = 'block';
-      }
+      this.hostLoginError.textContent = err.message || 'Invalid organizer password. Please try again.';
+      this.hostLoginError.style.display = 'block';
     }
-  }
-
-  unlockClientConsole() {
-    this.isAuthorized = true;
-    this.hostAuthGate.style.display = 'none';
-    this.hostControlsPanel.style.display = 'block';
-
-    const pin = '123456';
-    this.localEngine = this.socket.activateHostEngine(pin);
-
-    const hostState = this.localEngine.getHostState();
-    this.handleHostStateUpdate(hostState);
-    this.localEngine.broadcastState();
   }
 
   authenticateWithToken() {
-    if (this.socket.mode === 'p2p') {
-      this.unlockClientConsole();
-      return;
-    }
+    if (this.socket.mode !== 'socketio') return;
     this.socket.emit('host_auth', { hostToken: this.hostToken }, (res) => {
       if (res && res.success) {
         this.isAuthorized = true;
@@ -226,25 +210,29 @@ class HostClient {
   }
 
   async connectProjectorWindow() {
-    const pin = this.currentState?.pin || '123456';
-    const projectorUrl = `./projector.html?pin=${pin}`;
+    const pin = this.currentState?.pin || '';
+    const apiBase = this.socket.getApiBase ? this.socket.getApiBase() : '';
+    let tokenParam = '';
+    try {
+      const resp = await fetch(`${apiBase}/api/host/projector-token`, {
+        method: 'POST',
+        credentials: 'include'
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data.token) tokenParam = `&token=${encodeURIComponent(data.token)}`;
+      }
+    } catch {}
+    const serverParam = apiBase ? `&backend=${encodeURIComponent(apiBase)}` : '';
+    const projectorUrl = `./projector.html?pin=${encodeURIComponent(pin)}${tokenParam}${serverParam}`;
     window.open(projectorUrl, 'BotOrNotProjector', 'width=1280,height=720,menubar=no,toolbar=no');
   }
 
   sendAction(action, params = {}) {
-    if (!this.localEngine && typeof ClientGameManager !== 'undefined') {
-      this.localEngine = this.socket.ensureEngine();
-    }
-
     if (this.localEngine) {
       switch (action) {
         case 'quick_start':
-          if (this.localEngine.startQuickGame) {
-            this.localEngine.startQuickGame();
-          } else {
-            this.localEngine.startRoundIntro(1);
-            this.localEngine.startPreparationCountdown();
-          }
+          this.localEngine.startQuickGame();
           break;
         case 'advance_intro':
           this.localEngine.advanceToIntro();
@@ -260,6 +248,12 @@ class HostClient {
           break;
         case 'start_countdown':
           this.localEngine.startPreparationCountdown();
+          break;
+        case 'open_audio_voting':
+          this.localEngine.openAudioVotingPeriod();
+          break;
+        case 'replay_audio':
+          this.localEngine.replayAudio();
           break;
         case 'pause_timer':
           this.localEngine.pauseTimer();
@@ -283,11 +277,6 @@ class HostClient {
           this.localEngine.voidQuestion(params.reason);
           break;
       }
-      return;
-    }
-
-    if (action === 'quick_start') {
-      this.socket.emit('start_game_now', {});
       return;
     }
 
@@ -329,7 +318,7 @@ class HostClient {
       return;
     }
 
-    this.sendAction('manual_adjust_xp', {
+    this.sendAction('host_adjust_score', {
       playerId: player.id,
       deltaXp,
       reason: reason.trim()
@@ -380,9 +369,15 @@ class HostClient {
         ? `▶ Launch Q1 Countdown`
         : `Launch Question`;
     }
-    if (status === 'question_active') {
+    if (this.hReplayAudioBtn) {
+      this.hReplayAudioBtn.disabled = !(status === 'question_active' && state.question?.type === 'audio' && !state.audioReplayed);
+    }
+    if (this.hOpenAudioVotingBtn) {
+      this.hOpenAudioVotingBtn.disabled = (status !== 'audio_playback');
+    }
+    if (status === 'question_active' || status === 'audio_playback') {
       this.hStartCountdownBtn.disabled = true;
-      this.hLockSubmissionsBtn.disabled = false;
+      this.hLockSubmissionsBtn.disabled = (status === 'audio_playback');
       this.hRevealAnswerBtn.disabled = true;
     } else if (status === 'locked') {
       this.hStartCountdownBtn.disabled = true;

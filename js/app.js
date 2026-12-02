@@ -1,12 +1,13 @@
 // public/js/app.js
-document.addEventListener('DOMContentLoaded', () => {
-  // Initialize Universal Network Bus (supports Socket.io AND static WebRTC / BroadcastChannel)
+document.addEventListener('DOMContentLoaded', async () => {
+  // Initialize Universal Network Bus (supports authoritative Socket.IO Backend + P2P fallback)
   const bus = new UniversalNetworkBus();
-  bus.init('player');
 
-  // Initialize Player and Host controllers
+  // Initialize Player and Host controllers BEFORE bus.init so initial connect/disconnect events are captured
   const player = new PlayerClient(bus);
   const host = new HostClient(bus);
+
+  await bus.init('player');
 
   // How to play modal logic
   const howToPlayBtn = document.getElementById('howToPlayBtn');
@@ -26,7 +27,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Handle URL parameters for quick joining or testing: ?pin=123456&name=Shivangi
+  // Handle URL parameters for quick joining or testing: ?pin=123456&name=Shivangi&server=https://...
   const params = new URLSearchParams(window.location.search);
   if (params.get('pin')) {
     const pinInput = document.getElementById('pinInput');

@@ -9,6 +9,15 @@ const { registerMedia } = require('./media');
 
 const DEFAULT_PACK_PATH = path.join(__dirname, 'data', 'competition_pack.json');
 
+function shuffleFisherYates(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
 class GameManager {
   constructor(io) {
     this.io = io;
@@ -87,11 +96,12 @@ class GameManager {
     pack.rounds.forEach(round => {
       const clonedRound = { ...round };
       if (round.questions) {
-        // Keep Tiebreaker questions in curated order; shuffle questions within regular rounds 1-3
+        // Keep Tiebreaker questions in curated order; Fisher-Yates shuffle questions within regular rounds 1-3
         const isTiebreakerRound = Boolean(round.isTiebreaker || round.roundNumber === 4);
+        const clonedQuestions = round.questions.map(q => ({ ...q }));
         const roundQuestions = isTiebreakerRound
-          ? round.questions.map(q => ({ ...q }))
-          : [...round.questions].map(q => ({ ...q })).sort(() => Math.random() - 0.5);
+          ? clonedQuestions
+          : shuffleFisherYates(clonedQuestions);
 
         // For round 2 (or tiebreaker text questions), preserve/randomize Passage 1 & Passage 2
         if (round.roundNumber === 2 || isTiebreakerRound) {
@@ -170,8 +180,93 @@ class GameManager {
     );
 
     this.session = sessionObj;
-    this.broadcastState();
+    await this.broadcastState();
     return sessionObj;
+  }
+
+  /**
+   * Persists current session state transitions to DB
+   */
+  async persistSessionState() {
+    if (!this.session) return;
+    try {
+      await query(
+        `UPDATE game_sessions
+         SET status = $1, current_round = $2, current_question_index = $3, deadline_ms = $4,
+             is_paused = $5, paused_remaining_ms = $6, audio_replayed = $7, joining_closed = $8,
+             revision = $9, updated_at = CURRENT_TIMESTAMP
+         WHERE id = $10`,
+        [
+          this.session.status,
+          this.session.currentRound,
+          this.session.currentQuestionIndex,
+          this.session.deadlineMs || 0,
+          Boolean(this.session.isPaused),
+          this.session.pausedRemainingMs || 0,
+          Boolean(this.session.audioReplayed),
+          Boolean(this.session.joiningClosed),
+          this.session.revision,
+          this.session.id
+        ]
+      );
+    } catch (err) {
+      console.warn('[GAME] Failed to persist session state:', err.message);
+    }
+  }
+
+  /**
+   * Restores the latest persisted session after a host/server restart
+   */
+  async restoreLatestSession() {
+    try {
+      const res = await query('SELECT * FROM game_sessions ORDER BY created_at DESC LIMIT 1');
+      if (!res.rows || res.rows.length === 0) return null;
+      const row = res.rows[0];
+      const structuredRounds = typeof row.question_order === 'string' ? JSON.parse(row.question_order) : (row.question_order || []);
+      const textMappings = typeof row.text_mappings === 'string' ? JSON.parse(row.text_mappings) : (row.text_mappings || {});
+      const showdownMappings = typeof row.showdown_mappings === 'string' ? JSON.parse(row.showdown_mappings) : (row.showdown_mappings || {});
+
+      this.session = {
+        id: row.id,
+        pin: row.pin,
+        status: row.status,
+        currentRound: Number(row.current_round) || 0,
+        currentQuestionIndex: Number(row.current_question_index) || 0,
+        phase: row.phase || row.status,
+        deadlineMs: Number(row.deadline_ms) || 0,
+        packId: row.pack_id,
+        packVersion: row.pack_version,
+        packData: this.activePack,
+        structuredRounds,
+        textMappings,
+        showdownMappings,
+        showdownWriters: new Map(),
+        isPaused: Boolean(row.is_paused),
+        pausedRemainingMs: Number(row.paused_remaining_ms) || 0,
+        audioReplayed: Boolean(row.audio_replayed),
+        joiningClosed: Boolean(row.joining_closed),
+        revision: Number(row.revision) || 1,
+        createdAt: row.created_at
+      };
+
+      // Re-arm active countdown/question timer if interrupted mid-question
+      if (this.session.status === 'question_active' && !this.session.isPaused && this.session.deadlineMs > 0) {
+        const remaining = this.session.deadlineMs - Date.now();
+        if (remaining > 0) {
+          this.timerHandle = setTimeout(() => {
+            this.lockSubmissions();
+          }, remaining);
+        } else {
+          this.session.status = 'locked';
+        }
+      }
+
+      console.log(`[GAME] Restored persisted session ${this.session.id} (PIN: ${this.session.pin}, status: ${this.session.status})`);
+      return this.session;
+    } catch (err) {
+      console.warn('[GAME] Failed to restore session:', err.message);
+      return null;
+    }
   }
 
   /**
@@ -326,7 +421,15 @@ class GameManager {
     this.session.isPaused = false;
     this.session.audioReplayed = false;
 
-    // Standard question flow (audio is played directly on participant devices)
+    // Audio rounds begin in projector playback phase; voting opens once projector finishes clip
+    if (question.type === 'audio') {
+      this.session.status = 'audio_playback';
+      this.session.deadlineMs = 0;
+      this.session.revision++;
+      this.broadcastState();
+      return;
+    }
+
     const durationSec = round.timeLimitSeconds || 30;
     this.session.status = 'question_active';
     this.session.deadlineMs = Date.now() + durationSec * 1000;
@@ -341,8 +444,15 @@ class GameManager {
 
   openAudioVotingPeriod() {
     if (!this.session || this.session.status !== 'audio_playback') return;
-    const votingSeconds = 20;
+    if (this.session.isPaused && this.session.pausedRemainingMs > 0) {
+      return this.resumeAfterAudioReplay();
+    }
+    const round = (this.session.currentRound >= 1 && this.session.currentRound <= 4)
+      ? this.session.structuredRounds[this.session.currentRound - 1]
+      : null;
+    const votingSeconds = round?.timeLimitSeconds || 25;
     this.session.status = 'question_active';
+    this.session.isPaused = false;
     this.session.deadlineMs = Date.now() + votingSeconds * 1000;
     this.session.revision++;
     this.clearTimers();
@@ -795,6 +905,8 @@ class GameManager {
    */
   async broadcastState() {
     if (!this.session) return;
+
+    await this.persistSessionState();
 
     // 1. Audience / Projector
     const audienceSafe = await this.getAudienceSafeState();

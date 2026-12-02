@@ -1,10 +1,9 @@
 // public/js/network.js
-// Universal Real-Time Adapter: Supports Socket.IO (when backend server exists)
-// and WebRTC / PeerJS + BroadcastChannel (for GitHub Pages static hosting)
+// Universal Real-Time Adapter: Authoritative Node/Socket.IO Backend + Strict P2P/BroadcastChannel Fallback
 
 class UniversalNetworkBus {
   constructor() {
-    this.mode = 'detecting'; // 'socketio' | 'p2p'
+    this.mode = 'detecting'; // 'socketio' | 'p2p' | 'offline'
     this.handlers = new Map();
     this.socket = null;
     this.peer = null;
@@ -13,7 +12,7 @@ class UniversalNetworkBus {
     this.hostConn = null; // DataConnection (Player/Projector only)
     this.bc = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('bot_or_not_channel') : null;
     this.role = 'player';
-    this.pin = '123456';
+    this.pin = '';
     this.playerId = null;
     this.isHost = false;
     this.connected = false;
@@ -21,6 +20,8 @@ class UniversalNetworkBus {
     this.tabId = 'tab_' + Math.random().toString(36).slice(2, 10);
     this._pendingAcks = new Map();
     this._peerReadyPromise = null;
+    this._reconnectTimer = null;
+    this._reconnectAttempts = 0;
 
     if (this.bc) {
       this.bc.onmessage = async (event) => {
@@ -29,77 +30,145 @@ class UniversalNetworkBus {
     }
   }
 
-  init(role = 'player') {
-    this.role = role;
-
-    // Check if running on static host (GitHub Pages / file:) or Node server with Socket.IO
-    const isStaticHosting = window.location.hostname.endsWith('github.io') || window.location.protocol === 'file:';
-
-    if (!isStaticHosting && typeof io !== 'undefined') {
-      try {
-        this.socket = io({
-          reconnection: true,
-          reconnectionAttempts: 2,
-          timeout: 2000
-        });
-
-        this.socket.on('connect', () => {
-          this.mode = 'socketio';
-          this.connected = true;
-          this.trigger('connect');
-        });
-
-        this.socket.on('disconnect', () => {
-          this.connected = false;
-          this.trigger('disconnect');
-        });
-
-        this.socket.on('connect_error', () => {
-          if (this.mode !== 'p2p') {
-            this.initP2P();
-          }
-        });
-
-        const events = ['player_state_update', 'host_state_update', 'state_update'];
-        events.forEach(evt => {
-          this.socket.on(evt, (data) => this.trigger(evt, data));
-        });
-
-        return;
-      } catch (e) {
-        console.warn('[NETWORK] Socket.io init failed, falling back to P2P:', e);
+  getApiBase() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const qUrl = params.get('backend') || params.get('server');
+      if (qUrl) {
+        const clean = qUrl.replace(/\/+$/, '');
+        if (typeof localStorage !== 'undefined') localStorage.setItem('bot_or_not_backend_url', clean);
+        return clean;
       }
+      if (typeof window !== 'undefined' && window.BOT_OR_NOT_BACKEND_URL) {
+        return String(window.BOT_OR_NOT_BACKEND_URL).replace(/\/+$/, '');
+      }
+      if (typeof document !== 'undefined') {
+        const meta = document.querySelector('meta[name="backend-url"]');
+        if (meta && meta.content && meta.content.trim()) {
+          return meta.content.trim().replace(/\/+$/, '');
+        }
+      }
+      if (typeof localStorage !== 'undefined') {
+        const saved = localStorage.getItem('bot_or_not_backend_url');
+        if (saved && saved.trim()) return saved.trim().replace(/\/+$/, '');
+      }
+    } catch {}
+    return '';
+  }
+
+  setBackendUrl(url) {
+    const clean = (url || '').trim().replace(/\/+$/, '');
+    if (typeof localStorage !== 'undefined') {
+      if (clean) localStorage.setItem('bot_or_not_backend_url', clean);
+      else localStorage.removeItem('bot_or_not_backend_url');
+    }
+  }
+
+  getMediaUrl(mediaId, type = 'image', isPractice = false) {
+    if (!mediaId) return '';
+    if (isPractice || String(mediaId).startsWith('practice_')) {
+      return `./media/${mediaId}.${type === 'audio' ? 'mp3' : 'png'}`;
+    }
+    const base = this.getApiBase();
+    return `${base}/api/media/${encodeURIComponent(mediaId)}`;
+  }
+
+  async init(role = 'player') {
+    this.role = role;
+    const apiBase = this.getApiBase();
+    const isGitHubPages = typeof window !== 'undefined' && (window.location.hostname.endsWith('github.io') || window.location.protocol === 'file:');
+
+    if ((!isGitHubPages || apiBase) && typeof io !== 'undefined') {
+      const connectedBackend = await this.tryConnectBackend(apiBase);
+      if (connectedBackend) return;
     }
 
-    // Static hosting mode (GitHub Pages)
+    // Fallback to P2P mode (honest initial state: disconnected until connected to a live host)
     this.initP2P();
+  }
+
+  async tryConnectBackend(apiBase = '') {
+    try {
+      const controller = new AbortController();
+      const t = setTimeout(() => controller.abort(), 1500);
+      const resp = await fetch(`${apiBase}/api/health`, { signal: controller.signal, credentials: 'include' });
+      clearTimeout(t);
+      const ct = resp.headers.get('content-type') || '';
+      if (!resp.ok || !ct.includes('application/json')) return false;
+
+      const health = await resp.json();
+      if (!health || health.status !== 'ok') return false;
+
+      if (this.socket) {
+        try { this.socket.disconnect(); } catch {}
+      }
+
+      this.socket = apiBase ? io(apiBase, {
+        withCredentials: true,
+        reconnection: true,
+        reconnectionDelay: 1000,
+        reconnectionDelayMax: 5000
+      }) : io({
+        reconnection: true,
+        reconnectionDelay: 1000,
+        reconnectionDelayMax: 5000
+      });
+
+      this.mode = 'socketio';
+
+      this.socket.on('connect', () => {
+        this.mode = 'socketio';
+        this.connected = true;
+        this._reconnectAttempts = 0;
+        this.trigger('connect');
+      });
+
+      this.socket.on('disconnect', () => {
+        this.connected = false;
+        this.trigger('disconnect');
+      });
+
+      const events = ['player_state_update', 'host_state_update', 'state_update'];
+      events.forEach(evt => {
+        this.socket.on(evt, (data) => this.trigger(evt, data));
+      });
+
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   initP2P() {
     this.mode = 'p2p';
-    this.connected = true;
-    // IMPORTANT: Players and projectors do NOT spin up a competing host engine!
-    // Only HostClient.unlockClientConsole() promotes this tab to Host.
-    setTimeout(() => this.trigger('connect'), 50);
+    this.connected = false;
+    // Honest connectivity: do NOT report 'connect' before actual Host connection exists!
+    this.trigger('disconnect');
   }
 
-  activateHostEngine(pin = '123456') {
+  activateHostEngine(pin = '123456', customPack = null) {
     this.isHost = true;
     this.pin = pin;
+    this.connected = true;
     if (!window.activeClientGameManager && typeof ClientGameManager !== 'undefined') {
       window.activeClientGameManager = new ClientGameManager(this);
-      window.activeClientGameManager.initSession(pin);
+      if (customPack || !window.activeClientGameManager.restoreLocalSession()) {
+        window.activeClientGameManager.initSession(pin, customPack);
+      }
     } else if (window.activeClientGameManager) {
       window.activeClientGameManager.bus = this;
-      if (window.activeClientGameManager.session?.pin !== pin) {
-        window.activeClientGameManager.initSession(pin);
+      if (customPack) {
+        window.activeClientGameManager.initSession(pin, customPack);
+      } else if (!window.activeClientGameManager.session) {
+        window.activeClientGameManager.initSession(pin, null);
       } else {
-        this.setupHostP2P(pin, window.activeClientGameManager);
+        this.setupHostP2P(window.activeClientGameManager.session.pin, window.activeClientGameManager);
       }
     }
     this.authoritativeEngine = window.activeClientGameManager;
+    this.trigger('connect');
     if (this.bc) {
-      this.bc.postMessage({ hostReady: true, pin: this.pin });
+      this.bc.postMessage({ hostReady: true, pin: this.authoritativeEngine?.session?.pin || pin });
     }
     return this.authoritativeEngine;
   }
@@ -114,6 +183,7 @@ class UniversalNetworkBus {
   setupHostP2P(pin, authoritativeEngine) {
     this.pin = pin;
     this.isHost = true;
+    this.connected = true;
     this.authoritativeEngine = authoritativeEngine;
 
     if (typeof Peer === 'undefined') return;
@@ -132,7 +202,6 @@ class UniversalNetworkBus {
       });
 
       this.peer.on('open', (id) => {
-        console.log('[HOST P2P] Room peer active on WebRTC:', id);
         this.trigger('p2p_ready', { peerId: id });
       });
 
@@ -140,7 +209,6 @@ class UniversalNetworkBus {
         this.connections.set(conn.peer, conn);
 
         conn.on('open', () => {
-          // Immediately push current state to newly connected projector or phone
           if (this.authoritativeEngine) {
             conn.send({ event: 'state_update', data: this.authoritativeEngine.getAudienceSafeState() });
           }
@@ -159,11 +227,25 @@ class UniversalNetworkBus {
       });
 
       this.peer.on('error', (err) => {
-        console.warn('[HOST P2P] Peer info:', err.type);
+        console.warn('[HOST P2P] Peer warning:', err.type);
       });
     } catch (e) {
       console.warn('[HOST P2P] Setup error:', e);
     }
+  }
+
+  scheduleReconnect(pin) {
+    if (this.isHost || this.mode !== 'p2p' || !pin || this._reconnectTimer) return;
+    const delay = Math.min(5000, 1500 * Math.pow(1.5, this._reconnectAttempts));
+    this._reconnectAttempts++;
+    this._reconnectTimer = setTimeout(async () => {
+      this._reconnectTimer = null;
+      this._peerReadyPromise = null;
+      const ok = await this.setupClientP2P(pin);
+      if (!ok) {
+        this.scheduleReconnect(pin);
+      }
+    }, delay);
   }
 
   setupClientP2P(pin) {
@@ -199,7 +281,11 @@ class UniversalNetworkBus {
 
           this.hostConn.on('open', () => {
             clearTimeout(timeoutId);
-            console.log('[CLIENT P2P] Connected to host peer:', hostPeerId);
+            if (this._reconnectTimer) {
+              clearTimeout(this._reconnectTimer);
+              this._reconnectTimer = null;
+            }
+            this._reconnectAttempts = 0;
             this.connected = true;
             this.trigger('connect');
             finish(true);
@@ -212,11 +298,17 @@ class UniversalNetworkBus {
           this.hostConn.on('close', () => {
             this.hostConn = null;
             this._peerReadyPromise = null;
+            this.connected = false;
+            this.trigger('disconnect');
+            this.scheduleReconnect(pin);
           });
 
           this.hostConn.on('error', () => {
             clearTimeout(timeoutId);
+            this.connected = false;
+            this.trigger('disconnect');
             finish(false);
+            this.scheduleReconnect(pin);
           });
         };
 
@@ -237,18 +329,25 @@ class UniversalNetworkBus {
             connectToHost();
           });
 
+          this.peer.on('disconnected', () => {
+            this.connected = false;
+            this.trigger('disconnect');
+            this.scheduleReconnect(pin);
+          });
+
           this.peer.on('error', (err) => {
-            console.warn('[CLIENT P2P] Peer warning:', err.type);
+            console.warn('[CLIENT P2P] Peer error:', err.type);
             if (err.type === 'peer-unavailable') {
               clearTimeout(timeoutId);
               this._peerReadyPromise = null;
+              this.connected = false;
+              this.trigger('disconnect');
               finish(false);
             }
           });
         }
       } catch (e) {
         clearTimeout(timeoutId);
-        console.warn('[CLIENT P2P] Connection error:', e);
         finish(false);
       }
     });
@@ -256,12 +355,19 @@ class UniversalNetworkBus {
     return this._peerReadyPromise;
   }
 
+  /**
+   * Authoritative P2P RPC validation & execution (mirrors server/index.js security rules)
+   */
   async processHostRpc(event, payload = {}, sourceConn = null) {
     const engine = this.authoritativeEngine;
-    if (!engine) return { success: false, error: 'Host engine is not initialized.' };
+    if (!engine || !engine.session) {
+      return { success: false, error: 'No active Host session is running.' };
+    }
+
+    const session = engine.session;
 
     if (event === 'player_join') {
-      const pin = payload.pin || engine.session?.pin || '123456';
+      const pin = payload.pin || session.pin;
       const res = await engine.joinPlayer(pin, payload.displayName, payload.token, payload.isPracticeOnly);
       if (sourceConn) {
         sourceConn._playerId = res.player.id;
@@ -272,60 +378,112 @@ class UniversalNetworkBus {
     }
 
     if (event === 'player_submit') {
-      const pId = sourceConn?._playerId || payload.playerId || this.playerId || 'p_local';
-      const q = engine.getActiveQuestion();
-      const roundObj = (engine.session?.currentRound >= 1 && engine.session?.currentRound <= 4)
-        ? engine.session.structuredRounds[engine.session.currentRound - 1]
-        : null;
-      const isTiebreaker = Boolean(q?.isTiebreaker || roundObj?.isTiebreaker || engine.session?.currentRound === 4);
-      const speedBonusXp = roundObj?.speedBonusXp || q?.speedBonusXp || 50;
-      const isUnscored = Boolean(q?.isPractice || roundObj?.isUnscored);
-      const isCorrect = (payload.chosenOption === q?.answer);
+      const pId = sourceConn?._playerId || payload.playerId || this.playerId;
+      if (!pId || !engine.players.has(pId)) {
+        return { success: false, error: 'Player is not registered in this session.' };
+      }
 
+      if (session.status !== 'question_active' && session.status !== 'practice_active') {
+        return { success: false, error: 'Submissions are currently locked.' };
+      }
+      if (session.isPaused) {
+        return { success: false, error: 'Submissions cannot be accepted while question is paused.' };
+      }
+      if (!session.deadlineMs || Date.now() > session.deadlineMs) {
+        return { success: false, error: 'Submission deadline has passed.' };
+      }
+
+      const q = engine.getActiveQuestion();
+      if (!q || !q.id) {
+        return { success: false, error: 'No active question.' };
+      }
+      if (!payload.questionId || payload.questionId !== q.id) {
+        return { success: false, error: 'Submitted question ID does not match active question.' };
+      }
+      if (!Array.isArray(q.options) || !q.options.includes(payload.chosenOption)) {
+        return { success: false, error: 'Invalid option selected.' };
+      }
+
+      const isCorrect = (payload.chosenOption === q.answer);
       const res = await ClientScoringEngine.submitAnswer(
-        engine.session.id,
+        session.id,
         pId,
-        q?.id || payload.questionId || 'q_active',
+        q.id,
         payload.chosenOption,
         isCorrect,
-        payload.actionId,
-        isUnscored,
-        isTiebreaker,
-        speedBonusXp
+        payload.actionId
       );
+
+      if (!res.success) {
+        return { success: false, error: res.reason || 'Submission rejected.' };
+      }
+
+      if (q.isPractice) {
+        engine.revealPracticeQuestion();
+      } else {
+        const playerState = engine.getPlayerState(pId);
+        if (sourceConn && sourceConn.open) {
+          sourceConn.send({ event: 'player_state_update', data: playerState });
+        }
+        engine.broadcastState();
+      }
+
+      return { ...res, state: engine.getPlayerState(pId) };
+    }
+
+    if (event === 'player_buy_hint') {
+      const pId = sourceConn?._playerId || payload.playerId || this.playerId;
+      if (!pId || !engine.players.has(pId)) {
+        return { success: false, error: 'Player is not registered in this session.' };
+      }
+
+      if (session.status !== 'question_active' && session.status !== 'practice_active') {
+        return { success: false, error: 'Hints can only be purchased while a question is active.' };
+      }
+      if (session.isPaused) {
+        return { success: false, error: 'Hints cannot be purchased while paused.' };
+      }
+      if (!session.deadlineMs || Date.now() > session.deadlineMs) {
+        return { success: false, error: 'Question deadline has passed.' };
+      }
+
+      const q = engine.getActiveQuestion();
+      if (!q || !q.id) {
+        return { success: false, error: 'No active question.' };
+      }
+      if (!payload.questionId || payload.questionId !== q.id) {
+        return { success: false, error: 'Submitted question ID does not match active question.' };
+      }
+      if (session.currentRound === 4) {
+        return { success: false, error: 'No hints allowed during Tiebreaker round.' };
+      }
+
+      if (q.isPractice) {
+        return { success: true, hintText: q.hint, balance: 100 };
+      }
+
+      const res = await ClientScoringEngine.purchaseHint(session.id, pId, q.id, payload.actionId);
+      if (!res.success) {
+        return { success: false, error: res.reason || 'Hint purchase rejected.' };
+      }
 
       const playerState = engine.getPlayerState(pId);
       if (sourceConn && sourceConn.open) {
         sourceConn.send({ event: 'player_state_update', data: playerState });
       }
       engine.broadcastState();
-      return { ...res, state: playerState };
-    }
-
-    if (event === 'player_buy_hint') {
-      const pId = sourceConn?._playerId || payload.playerId || this.playerId || 'p_local';
-      const q = engine.getActiveQuestion();
-      if (q?.isPractice) {
-        return { success: true, hintText: q.hint, balance: 100 };
-      }
-      if (engine.session?.currentRound === 4) {
-        return { success: false, error: 'No hints allowed during Tiebreaker round.' };
-      }
-      const res = await ClientScoringEngine.purchaseHint(
-        engine.session.id,
-        pId,
-        q?.id || payload.questionId || 'q_active',
-        payload.actionId
-      );
-      const playerState = engine.getPlayerState(pId);
-      if (sourceConn && sourceConn.open) {
-        sourceConn.send({ event: 'player_state_update', data: playerState });
-      }
-      return { ...res, hintText: q?.hint, state: playerState };
+      return { ...res, hintText: q.hint, state: playerState };
     }
 
     if (event === 'projector_join') {
       return { success: true, state: engine.getAudienceSafeState() };
+    }
+
+    if (event === 'projector_audio_finished') {
+      if (session.status === 'audio_playback') {
+        engine.openAudioVotingPeriod();
+      }
+      return { success: true, status: session.status };
     }
 
     if (event === 'start_game_now') {
@@ -352,7 +510,6 @@ class UniversalNetworkBus {
   async handleBroadcastMessage(msg) {
     if (!msg) return;
 
-    // 1. Incoming RPC from another local tab -> handled strictly by the Host tab
     if (msg.rpc && this.isHost && this.authoritativeEngine) {
       let result;
       try {
@@ -371,25 +528,29 @@ class UniversalNetworkBus {
       return;
     }
 
-    // 2. Incoming RPC reply back to the calling tab
     if (msg.rpcReply && msg.targetTabId === this.tabId) {
       if (msg.ackId && this._pendingAcks.has(msg.ackId)) {
         const cb = this._pendingAcks.get(msg.ackId);
         this._pendingAcks.delete(msg.ackId);
+        this.connected = true;
+        this.trigger('connect');
         cb(msg.result);
       }
       return;
     }
 
-    // 3. Targeted or shared state updates
     if (msg.event === 'player_state_update' && msg.targetPlayerId) {
       if (this.playerId === msg.targetPlayerId) {
+        this.connected = true;
+        this.trigger('connect');
         this.trigger('player_state_update', msg.data);
       }
       return;
     }
 
     if (msg.hostReady && !this.isHost) {
+      this.connected = true;
+      this.trigger('connect');
       this.trigger('host_ready', msg);
       return;
     }
@@ -400,6 +561,10 @@ class UniversalNetworkBus {
   async handleIncomingMessage(msg) {
     if (!msg) return;
     if (msg.event) {
+      if (msg.event === 'state_update' && !this.connected && !this.isHost) {
+        this.connected = true;
+        this.trigger('connect');
+      }
       this.trigger(msg.event, msg.data);
     }
     if (msg.ackId && this._pendingAcks && this._pendingAcks.has(msg.ackId)) {
@@ -415,20 +580,17 @@ class UniversalNetworkBus {
       return;
     }
 
-    // Static P2P / GitHub Pages mode
-    // Case A: Host tab acting locally (Host Controls unlocked in THIS tab)
+    // Same-tab Host local execution
     if (this.isHost && this.authoritativeEngine) {
       try {
-        if (event === 'player_join') {
-          const res = await this.processHostRpc(event, payload, null);
+        const res = await this.processHostRpc(event, { ...payload, playerId: payload.playerId || this.playerId }, null);
+        if (event === 'player_join' && res?.player?.id) {
           this.playerId = res.player.id;
-          if (typeof callback === 'function') callback(res);
-          this.trigger('player_state_update', res.state);
-          return;
         }
-        const res = await this.processHostRpc(event, { ...payload, playerId: this.playerId }, null);
         if (typeof callback === 'function') callback(res);
-        if (res.state) this.trigger('player_state_update', res.state);
+        if (res?.state && event.startsWith('player_')) {
+          this.trigger('player_state_update', res.state);
+        }
         return;
       } catch (err) {
         if (typeof callback === 'function') callback({ success: false, error: err.message });
@@ -436,7 +598,7 @@ class UniversalNetworkBus {
       }
     }
 
-    // Case B: Remote Player or Projector connecting to Host (via BroadcastChannel or PeerJS)
+    // Remote Player / Projector via BroadcastChannel and/or PeerJS
     const pin = payload.pin || this.pin || '123456';
     const ackId = 'ack_' + Math.random().toString(36).slice(2, 9);
     const rpcPayload = { ...payload, playerId: payload.playerId || this.playerId };
@@ -457,13 +619,12 @@ class UniversalNetworkBus {
           this._pendingAcks.delete(ackId);
           callback({
             success: false,
-            error: `Could not reach Host room ${pin}. Please make sure the Organizer has unlocked Host Controls, then try again.`
+            error: `Could not reach Host room ${pin}. Please make sure the Organizer server or Host Console is active, then try again.`
           });
         }
       }, 4500);
     }
 
-    // Always try BroadcastChannel first for zero-latency cross-tab communication on same machine
     if (this.bc) {
       this.bc.postMessage({
         rpc: true,
@@ -474,7 +635,6 @@ class UniversalNetworkBus {
       });
     }
 
-    // Also send over WebRTC PeerJS to reach Host on another laptop/device
     if (!this.hostConn || !this.hostConn.open) {
       await this.setupClientP2P(pin);
     }

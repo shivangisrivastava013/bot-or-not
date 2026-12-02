@@ -8,14 +8,58 @@ let memoryStore = null;
 
 const isPostgresConfigured = Boolean(process.env.DATABASE_URL && process.env.DATABASE_URL.trim());
 
+const STATE_SNAPSHOT_PATH = path.join(__dirname, '..', 'storage', 'runtime_state.json');
+const IS_TEST_RUN = process.execArgv.some(a => a.includes('test')) || process.argv.some(a => a.includes('test'));
+
+function serializeMemoryStore() {
+  if (!memoryStore || IS_TEST_RUN) return;
+  try {
+    fs.mkdirSync(path.dirname(STATE_SNAPSHOT_PATH), { recursive: true });
+    const snapshot = {
+      sessions: Array.from(memoryStore.sessions.entries()),
+      players: Array.from(memoryStore.players.entries()),
+      ledger: memoryStore.ledger,
+      submissions: Array.from(memoryStore.submissions.entries()),
+      hints: Array.from(memoryStore.hints.entries()),
+      showdown: memoryStore.showdown,
+      audit: memoryStore.audit
+    };
+    const tmpPath = STATE_SNAPSHOT_PATH + '.tmp';
+    fs.writeFileSync(tmpPath, JSON.stringify(snapshot), 'utf-8');
+    fs.renameSync(tmpPath, STATE_SNAPSHOT_PATH);
+  } catch (err) {
+    console.warn('[DB] Failed to persist local runtime snapshot:', err.message);
+  }
+}
+
+function hydrateMemoryStore() {
+  if (IS_TEST_RUN || !fs.existsSync(STATE_SNAPSHOT_PATH)) return null;
+  try {
+    const raw = fs.readFileSync(STATE_SNAPSHOT_PATH, 'utf-8');
+    const parsed = JSON.parse(raw);
+    return {
+      sessions: new Map(parsed.sessions || []),
+      players: new Map(parsed.players || []),
+      ledger: parsed.ledger || [],
+      submissions: new Map(parsed.submissions || []),
+      hints: new Map(parsed.hints || []),
+      showdown: parsed.showdown || [],
+      audit: parsed.audit || []
+    };
+  } catch (err) {
+    console.warn('[DB] Failed to hydrate runtime snapshot:', err.message);
+    return null;
+  }
+}
+
 if (isPostgresConfigured) {
   pool = new Pool({
     connectionString: process.env.DATABASE_URL,
     ssl: process.env.DATABASE_URL.includes('localhost') ? false : { rejectUnauthorized: false }
   });
 } else {
-  // In-memory persistent mock for local development when PostgreSQL is not yet provisioned
-  memoryStore = {
+  // Persistent store (file-backed outside test runs when PostgreSQL is not provisioned)
+  memoryStore = hydrateMemoryStore() || {
     sessions: new Map(),
     players: new Map(),
     ledger: [],
@@ -47,6 +91,14 @@ async function query(text, params = []) {
 
     // 2. game_sessions queries
     if (lower.includes('from game_sessions')) {
+      if (lower.includes('order by created_at desc')) {
+        const all = Array.from(memoryStore.sessions.values());
+        all.sort((a, b) => new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime());
+        const filtered = lower.includes("status != 'finished'")
+          ? all.filter(s => s.status !== 'finished')
+          : all;
+        return { rows: filtered.slice(0, 1).map(s => ({ ...s })) };
+      }
       const param = params[0];
       for (const s of memoryStore.sessions.values()) {
         if (s.pin === param || s.id === param) {
@@ -159,10 +211,32 @@ async function query(text, params = []) {
       paused_remaining_ms: 0,
       audio_replayed: false,
       joining_closed: false,
-      revision: 1
+      revision: 1,
+      created_at: Date.now()
     };
     memoryStore.sessions.set(s.id, s);
+    serializeMemoryStore();
     return { rows: [s] };
+  }
+
+  if (lower.startsWith('update game_sessions')) {
+    const id = params[9];
+    const existing = memoryStore.sessions.get(id);
+    if (existing) {
+      existing.status = params[0];
+      existing.current_round = params[1];
+      existing.current_question_index = params[2];
+      existing.deadline_ms = params[3];
+      existing.is_paused = Boolean(params[4]);
+      existing.paused_remaining_ms = params[5] || 0;
+      existing.audio_replayed = Boolean(params[6]);
+      existing.joining_closed = Boolean(params[7]);
+      existing.revision = params[8];
+      existing.updated_at = Date.now();
+      serializeMemoryStore();
+      return { rows: [{ ...existing }] };
+    }
+    return { rows: [] };
   }
 
   if (lower.startsWith('insert into players')) {
@@ -177,6 +251,7 @@ async function query(text, params = []) {
       joined_at: new Date()
     };
     memoryStore.players.set(p.id, p);
+    serializeMemoryStore();
     return { rows: [p] };
   }
 
@@ -193,6 +268,7 @@ async function query(text, params = []) {
       created_at: new Date()
     };
     memoryStore.ledger.push(entry);
+    serializeMemoryStore();
     return { rows: [entry] };
   }
 
@@ -213,6 +289,7 @@ async function query(text, params = []) {
       submitted_at: new Date()
     };
     memoryStore.submissions.set(key, sub);
+    serializeMemoryStore();
     return { rows: [sub] };
   }
 
@@ -234,6 +311,7 @@ async function query(text, params = []) {
       purchased_at: new Date()
     };
     memoryStore.hints.set(key, hint);
+    serializeMemoryStore();
     return { rows: [hint] };
   }
 

@@ -1,16 +1,11 @@
 // public/js/projector.js
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   const bus = new UniversalNetworkBus();
-  bus.init('projector');
 
   const urlParams = new URLSearchParams(window.location.search);
   const token = urlParams.get('token') || 'proj_default';
-  const pin = urlParams.get('pin') || '123456';
-
-  if (bus.mode === 'p2p') {
-    bus.setupClientP2P(pin);
-  }
+  const pin = urlParams.get('pin') || '';
 
   // DOM Elements
   const stageLobby = document.getElementById('stageLobby');
@@ -38,6 +33,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const stagePassageB = document.getElementById('stagePassageB');
 
   const stageAudioBox = document.getElementById('stageAudioBox');
+  const stageAudioPhaseTitle = document.getElementById('stageAudioPhaseTitle');
+  const stageAudioSubject = document.getElementById('stageAudioSubject');
+  const stageWaveformContainer = document.getElementById('stageWaveformContainer');
+  const stagePlayAudioFallbackBtn = document.getElementById('stagePlayAudioFallbackBtn');
+  const stageAudioSubtext = document.getElementById('stageAudioSubtext');
   const roomAudioPlayer = document.getElementById('roomAudioPlayer');
   const enableAudioBtn = document.getElementById('enableAudioBtn');
 
@@ -58,42 +58,77 @@ document.addEventListener('DOMContentLoaded', () => {
   let audioUnlocked = false;
   let timerInterval = null;
   let clockOffset = 0;
+  let lastRoundNumber = 0;
+  let lastAudioPlayKey = '';
 
-  stagePinDisplay.textContent = pin;
+  stagePinDisplay.textContent = pin || '------';
+  stageConnectionStatus.textContent = 'Connecting to session...';
+  stageConnectionStatus.style.color = 'var(--accent-gold)';
 
   // Autoplay unlock
   enableAudioBtn.addEventListener('click', () => {
-    roomAudioPlayer.play().catch(() => {});
+    audioUnlocked = true;
     enableAudioBtn.textContent = '🔊 Audio Enabled';
     enableAudioBtn.style.borderColor = 'var(--accent-green)';
     enableAudioBtn.style.color = 'var(--accent-green)';
-    audioUnlocked = true;
+    if (roomAudioPlayer && roomAudioPlayer.src && roomAudioPlayer.paused) {
+      roomAudioPlayer.play().catch(() => {});
+    }
+  });
+
+  if (stagePlayAudioFallbackBtn) {
+    stagePlayAudioFallbackBtn.addEventListener('click', () => {
+      audioUnlocked = true;
+      stagePlayAudioFallbackBtn.style.display = 'none';
+      if (roomAudioPlayer && roomAudioPlayer.src) {
+        roomAudioPlayer.play().catch(() => {});
+      }
+    });
+  }
+
+  roomAudioPlayer.addEventListener('play', () => {
+    if (stagePlayAudioFallbackBtn) stagePlayAudioFallbackBtn.style.display = 'none';
+    if (stageWaveformContainer) stageWaveformContainer.classList.add('is-playing');
   });
 
   roomAudioPlayer.addEventListener('ended', () => {
-    bus.emit('projector_audio_finished');
+    if (stageWaveformContainer) stageWaveformContainer.classList.remove('is-playing');
+    bus.emit('projector_audio_finished', { pin: stagePinDisplay.textContent || pin });
   });
 
-  // Connect to room
-  bus.emit('projector_join', { token, pin }, (res) => {
-    if (res && res.success) {
-      handleStateUpdate(res.state);
-    }
-  });
+  function joinProjectorRoom() {
+    bus.emit('projector_join', { token, pin }, (res) => {
+      if (res && res.success && res.state) {
+        stageConnectionStatus.textContent = 'Connected to room ' + (res.state.pin || pin);
+        stageConnectionStatus.style.color = 'var(--accent-green)';
+        handleStateUpdate(res.state);
+      } else if (res && !res.success) {
+        stageConnectionStatus.textContent = res.error || 'Waiting for Host...';
+        stageConnectionStatus.style.color = 'var(--accent-red)';
+      }
+    });
+  }
 
   bus.on('state_update', (state) => {
     handleStateUpdate(state);
   });
 
   bus.on('connect', () => {
-    stageConnectionStatus.textContent = 'Connected to room ' + pin;
+    stageConnectionStatus.textContent = 'Connected to room ' + (stagePinDisplay.textContent || pin || '');
     stageConnectionStatus.style.color = 'var(--accent-green)';
+    joinProjectorRoom();
   });
 
   bus.on('disconnect', () => {
-    stageConnectionStatus.textContent = 'Reconnecting...';
+    stageConnectionStatus.textContent = 'Disconnected · Reconnecting...';
     stageConnectionStatus.style.color = 'var(--accent-red)';
   });
+
+  await bus.init('projector');
+  if (bus.mode === 'p2p' && pin) {
+    await bus.setupClientP2P(pin);
+  }
+  joinProjectorRoom();
 
   function hideAllViews() {
     stageLobby.style.display = 'none';
@@ -104,14 +139,12 @@ document.addEventListener('DOMContentLoaded', () => {
     stageLeaderboard.style.display = 'none';
   }
 
-  let lastRoundNumber = 0;
-
   function handleStateUpdate(state) {
-    if (!state) return;
+    if (!state || state.status === 'no_session') return;
     if (state.serverTime) clockOffset = state.serverTime - Date.now();
     if (state.currentRound) lastRoundNumber = state.currentRound;
 
-    stagePinDisplay.textContent = state.pin || pin;
+    if (state.pin) stagePinDisplay.textContent = state.pin;
     stagePlayerCount.textContent = state.playerCount || 0;
 
     const status = state.status;
@@ -152,13 +185,14 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (status === 'round_standings' || status === 'finished') {
+      if (roomAudioPlayer && !roomAudioPlayer.paused) roomAudioPlayer.pause();
       hideAllViews();
       renderLeaderboard(state.standings || [], status === 'finished');
       stageLeaderboard.style.display = 'block';
       return;
     }
 
-    if (status === 'question_active' || status === 'audio_playback' || status === 'locked' || status === 'reveal' || status === 'practice_active' || status === 'practice_reveal' || status === 'showdown_voting' || status === 'showdown_reveal') {
+    if (status === 'question_active' || status === 'audio_playback' || status === 'locked' || status === 'reveal' || status === 'practice_active' || status === 'practice_reveal') {
       hideAllViews();
       renderQuestion(state);
       stageQuestion.style.display = 'block';
@@ -210,17 +244,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Media
     if (q.type === 'image' && q.mediaId) {
+      if (roomAudioPlayer && !roomAudioPlayer.paused) roomAudioPlayer.pause();
       stageImageContainer.style.display = 'flex';
       stagePassages.style.display = 'none';
       stageAudioBox.style.display = 'none';
-      stageImage.src = `./media/${q.mediaId}.png`;
+      stageImage.src = bus.getMediaUrl(q.mediaId, 'image', Boolean(q.isPractice));
       stageImage.onerror = () => {
         console.warn('Projector image failed to load:', stageImage.src);
-        if (!stageImage.src.includes('practice_01')) {
-          stageImage.src = './media/practice_01.png';
-        }
       };
     } else if (q.type === 'text') {
+      if (roomAudioPlayer && !roomAudioPlayer.paused) roomAudioPlayer.pause();
       stageImageContainer.style.display = 'none';
       stagePassages.style.display = 'grid';
       stageAudioBox.style.display = 'none';
@@ -231,17 +264,47 @@ document.addEventListener('DOMContentLoaded', () => {
       stagePassages.style.display = 'none';
       stageAudioBox.style.display = 'flex';
 
-      const stageAudioSubject = document.getElementById('stageAudioSubject');
       if (stageAudioSubject) {
         stageAudioSubject.textContent = q.subject || 'Inspecting Audio Cadence & Acoustic Provenance';
       }
-      if (roomAudioPlayer && !roomAudioPlayer.paused) {
-        roomAudioPlayer.pause();
+
+      const targetSrc = bus.getMediaUrl(q.mediaId, 'audio', Boolean(q.isPractice));
+      if (status === 'audio_playback') {
+        if (stageAudioPhaseTitle) {
+          stageAudioPhaseTitle.textContent = state.audioReplayed ? '🔄 Replaying Stage Audio Clip' : '🔊 Playing Audio Clip on Room Speakers';
+        }
+        if (stageAudioSubtext) {
+          stageAudioSubtext.textContent = 'Listen closely on the room speaker — voting opens automatically when the clip finishes.';
+        }
+
+        const playKey = `${q.id}_${state.audioReplayed ? 'replay' : 'initial'}`;
+        if (lastAudioPlayKey !== playKey && targetSrc) {
+          lastAudioPlayKey = playKey;
+          roomAudioPlayer.src = targetSrc;
+          roomAudioPlayer.currentTime = 0;
+          const playPromise = roomAudioPlayer.play();
+          if (playPromise && typeof playPromise.catch === 'function') {
+            playPromise.catch(() => {
+              if (stagePlayAudioFallbackBtn) stagePlayAudioFallbackBtn.style.display = 'inline-block';
+              if (stageWaveformContainer) stageWaveformContainer.classList.remove('is-playing');
+            });
+          }
+        }
+      } else if (status === 'question_active') {
+        if (stageAudioPhaseTitle) stageAudioPhaseTitle.textContent = '🗳️ Voting Open Now!';
+        if (stageAudioSubtext) stageAudioSubtext.textContent = 'Submit your decision on your phone before the countdown ends.';
+        if (stagePlayAudioFallbackBtn) stagePlayAudioFallbackBtn.style.display = 'none';
+        if (stageWaveformContainer) stageWaveformContainer.classList.remove('is-playing');
+      } else {
+        if (stageAudioPhaseTitle) stageAudioPhaseTitle.textContent = '🔒 Submissions Locked';
+        if (stagePlayAudioFallbackBtn) stagePlayAudioFallbackBtn.style.display = 'none';
+        if (stageWaveformContainer) stageWaveformContainer.classList.remove('is-playing');
+        if (roomAudioPlayer && !roomAudioPlayer.paused) roomAudioPlayer.pause();
       }
     }
 
-    // Answer Distribution
-    if (status === 'locked' || status === 'reveal' || status === 'practice_reveal' || status === 'showdown_reveal') {
+    // Answer Distribution (Shown strictly after lock/reveal)
+    if (status === 'locked' || status === 'reveal' || status === 'practice_reveal') {
       renderDistribution(state.distribution || {}, q.options || ['Photographed', 'AI-generated']);
       stageDistributionBox.style.display = 'block';
     } else {
@@ -249,7 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Verdict Reveal
-    if (status === 'reveal' || status === 'practice_reveal' || status === 'showdown_reveal') {
+    if (status === 'reveal' || status === 'practice_reveal') {
       stageVerdictBox.style.display = 'block';
       stageVerdictText.textContent = q.answer || 'REVEALED';
       if (stageSpeedBonusWinnerBadge) {
@@ -272,7 +335,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     } else {
       stageVerdictBox.style.display = 'none';
-      if (status === 'question_active' || status === 'practice_active') {
+      if (status === 'question_active' || status === 'audio_playback' || status === 'practice_active') {
         stageQuestion.dataset.lastReveal = '';
       }
     }
@@ -363,7 +426,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const seconds = Math.ceil(remainingMs / 1000);
       stageTimer.textContent = `${seconds}s`;
 
-      if (seconds <= 5) {
+      if (seconds <= 5 && seconds > 0) {
         stageTimer.classList.add('urgent');
       } else {
         stageTimer.classList.remove('urgent');

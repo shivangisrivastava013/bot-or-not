@@ -20,6 +20,18 @@ const projectorTokens = new Map();
 // Map of valid writer tokens: token -> { sessionId, writerId, writerName, createdAt }
 const writerTokens = new Map();
 
+// Active issued host tokens
+const validHostTokens = new Map(); // token -> { createdAt }
+
+function registerHostToken(token) {
+  if (!token) return;
+  validHostTokens.set(token, { createdAt: Date.now() });
+}
+
+function isValidHostToken(token) {
+  return Boolean(token && validHostTokens.has(token));
+}
+
 // Helper to hash password
 async function hashPassword(plainText) {
   if (argon2) {
@@ -118,6 +130,8 @@ function validateWriterToken(token) {
 module.exports = {
   hashPassword,
   verifyPassword,
+  registerHostToken,
+  isValidHostToken,
   claimHostLease,
   renewHostLease,
   releaseHostLease,

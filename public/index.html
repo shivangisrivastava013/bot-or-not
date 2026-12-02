@@ -21,7 +21,8 @@
       <span class="brand-title">BOT <span class="gold">OR</span> <span class="cyan">NOT?</span></span>
     </div>
     <div class="header-status">
-      <div id="connectionDot" class="connection-dot" title="Connection status"></div>
+      <div id="connectionDot" class="connection-dot disconnected" title="Connection status"></div>
+      <span id="connectionStatusLabel" style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">Offline</span>
       <div id="playerXpBadge" class="xp-badge" style="display: none;">
         <span>⚡</span> <span id="headerXpCount">100</span> XP
       </div>
@@ -29,6 +30,11 @@
       <button id="openHostDrawerBtn" class="btn btn-outline" style="padding: 4px 10px; font-size: 12px; width: auto;" title="Host organizer controls">Host</button>
     </div>
   </header>
+
+  <!-- Reconnect Notice Banner -->
+  <div id="reconnectBanner" style="display: none; background: rgba(248, 113, 113, 0.16); border-bottom: 1px solid var(--accent-red); color: var(--accent-red); text-align: center; padding: 8px 16px; font-family: var(--font-mono); font-size: 12.5px; font-weight: 600;">
+    ⚠️ Disconnected from live session — attempting to reconnect and restore your score...
+  </div>
 
   <!-- Main Content Container -->
   <main class="container">
@@ -320,8 +326,13 @@
       <!-- Host Login Gate -->
       <div id="hostAuthGate" style="padding: 10px 0;">
         <h4 style="font-family: var(--font-display); font-size: 17px; margin-bottom: 8px;">Organizer Access</h4>
-        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">Enter the organizer password to access live controls.</p>
+        <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">Authenticate against the backend organizer server to manage live rounds.</p>
         <div class="form-group">
+          <label for="hostBackendUrlInput" class="form-label">Backend Server URL (optional)</label>
+          <input type="url" id="hostBackendUrlInput" class="form-input" placeholder="Same origin or https://your-backend.onrender.com" autocomplete="url">
+        </div>
+        <div class="form-group">
+          <label for="hostPasswordInput" class="form-label">Organizer Password</label>
           <input type="password" id="hostPasswordInput" class="form-input" placeholder="Organizer Password" autocomplete="current-password">
         </div>
         <button id="hostLoginBtn" class="btn btn-primary">Unlock Console</button>
@@ -378,9 +389,10 @@
 
         <!-- Timer & Audio Controls -->
         <div style="display: flex; gap: 8px; margin-bottom: 16px;">
-          <button id="hPauseTimerBtn" class="btn btn-outline" style="font-size: 13px; flex: 1;">⏸ Pause</button>
-          <button id="hResumeTimerBtn" class="btn btn-outline" style="font-size: 13px; flex: 1;">▶ Resume</button>
-          <button id="hReplayAudioBtn" class="btn btn-outline" style="font-size: 13px; flex: 1;">🔄 Replay Audio</button>
+          <button id="hPauseTimerBtn" class="btn btn-outline" style="font-size: 12px; flex: 1;">⏸ Pause</button>
+          <button id="hResumeTimerBtn" class="btn btn-outline" style="font-size: 12px; flex: 1;">▶ Resume</button>
+          <button id="hReplayAudioBtn" class="btn btn-outline" style="font-size: 12px; flex: 1;">🔄 Replay</button>
+          <button id="hOpenAudioVotingBtn" class="btn btn-outline" style="font-size: 12px; flex: 1; border-color: var(--accent-cyan); color: var(--accent-cyan);">🗳 Open Vote</button>
         </div>
 
         <!-- Secret Question Tell & Answer (Host Eyes Only) -->

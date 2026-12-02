@@ -229,17 +229,17 @@
           </div>
         </div>
 
-        <!-- Stage Audio Display (Visual Only - Silent on Projector) -->
+        <!-- Stage Audio Playback Box -->
         <div id="stageAudioBox" class="stage-audio-card" style="display: none;">
-          <div style="font-size: 7vmin; filter: drop-shadow(0 0 20px rgba(110, 231, 249, 0.4));">🎧</div>
-          <div style="font-family: var(--font-display); font-size: 3.2vmin; font-weight: 800; color: var(--accent-gold); letter-spacing: 0.05em; text-transform: uppercase;">
-            Audio Playing on Personal Devices
+          <div style="font-size: 7vmin; filter: drop-shadow(0 0 20px rgba(110, 231, 249, 0.4));">🔊</div>
+          <div id="stageAudioPhaseTitle" style="font-family: var(--font-display); font-size: 3.2vmin; font-weight: 800; color: var(--accent-gold); letter-spacing: 0.05em; text-transform: uppercase;">
+            Playing Room Audio Clip
           </div>
           <div id="stageAudioSubject" style="font-family: var(--font-display); font-size: 2.2vmin; color: var(--text-main); max-width: 80%; text-align: center;">
             Inspecting Audio Cadence & Acoustic Provenance
           </div>
           <!-- Stage Visualizer Animation -->
-          <div class="waveform-container is-playing" style="height: 50px; max-width: 360px; gap: 6px;">
+          <div id="stageWaveformContainer" class="waveform-container is-playing" style="height: 50px; max-width: 360px; gap: 6px;">
             <div class="waveform-bar" style="width: 8px;"></div>
             <div class="waveform-bar" style="width: 8px;"></div>
             <div class="waveform-bar" style="width: 8px;"></div>
@@ -253,10 +253,13 @@
             <div class="waveform-bar" style="width: 8px;"></div>
             <div class="waveform-bar" style="width: 8px;"></div>
           </div>
-          <p style="font-size: 1.8vmin; color: var(--text-muted); max-width: 650px; text-align: center; margin-top: 1vh; line-height: 1.5;">
-            Listen closely on your personal device. Determine whether this is a genuine human recording or a synthesized neural voice.
+          <button id="stagePlayAudioFallbackBtn" class="btn btn-primary" style="display: none; width: auto; padding: 10px 24px; margin-top: 1vh; font-size: 2vmin;">
+            ▶ Click to Play Stage Audio
+          </button>
+          <p id="stageAudioSubtext" style="font-size: 1.8vmin; color: var(--text-muted); max-width: 650px; text-align: center; margin-top: 1vh; line-height: 1.5;">
+            Listen closely on the room speaker — voting opens automatically when the clip finishes.
           </p>
-          <audio id="roomAudioPlayer" style="display: none;"></audio>
+          <audio id="roomAudioPlayer" preload="auto" crossorigin="anonymous" style="display: none;"></audio>
         </div>
 
         <!-- Room Answer Distribution (Shown after submissions lock) -->
@@ -293,7 +296,7 @@
     <!-- Footer -->
     <footer class="stage-footer">
       <span>Graduate Women in Computing Society (GWiCS) · NJIT</span>
-      <span id="stageConnectionStatus">Connected to live session</span>
+      <span id="stageConnectionStatus" style="color: var(--accent-gold);">Connecting to session...</span>
     </footer>
   </div>
 

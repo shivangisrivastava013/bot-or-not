@@ -9,15 +9,15 @@
     "title": "Practice Question",
     "type": "image",
     "prompt": "Was this image photographed or generated using AI?",
-    "mediaId": "media_practice_01",
+    "mediaId": "practice_01",
     "options": [
       "Photographed",
       "AI-generated"
     ],
     "answer": "Photographed",
-    "hint": "Inspect the mechanical pencil grip, knitted sleeve threads, and hand-drawn wireframes.",
-    "tell": "Photographed: Authentic student sketching wireframes with a mechanical pencil. Genuine skin creases on the knuckles, real knitted wool fibers and fuzz on the sleeve cuff, and real pencil graphite pressure on paper.",
-    "provenance": "Verified photograph of a student study session (GWiCS archive / Unsplash CC0).",
+    "hint": "Look at the natural irregular branching of the bare winter trees and authentic stone masonry.",
+    "tell": "Photographed: Authentic outdoor photograph of Nassau Hall campus courtyard showing true optical shadows and natural tree branches.",
+    "provenance": "Wikimedia Commons (CC-BY-SA), completely separate from scored rounds.",
     "isPractice": true
   },
   "rounds": [

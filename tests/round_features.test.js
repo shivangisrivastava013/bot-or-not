@@ -9,8 +9,8 @@ test('Round 1: 12 verified image questions', () => {
   assert.strictEqual(r1.questions.length, 12, 'Round 1 must have 12 questions');
   for (const q of r1.questions) {
     assert.ok(q.mediaId, `Question ${q.id} must have mediaId`);
-    const imgPath = path.join(__dirname, '../public/media', `${q.mediaId}.png`);
-    assert.ok(fs.existsSync(imgPath), `Image file ${q.mediaId}.png must exist in public/media`);
+    const imgPath = path.join(__dirname, '../storage/media', `${q.mediaId}.png`);
+    assert.ok(fs.existsSync(imgPath), `Image file ${q.mediaId}.png must exist in storage/media`);
   }
 });
 
@@ -33,13 +33,13 @@ test('Round 2: 12 text questions with Passage 1 / Passage 2 options and sacred s
   assert.ok(allText.includes('Dao De Jing') || allText.includes('Tao Te Ching') || allText.includes('eternal Tao'), 'Must include Dao De Jing scripture');
 });
 
-test('Round 3: 12 audio questions with high-clarity tracks', () => {
+test('Round 3: 12 audio questions with high-clarity tracks in gated storage/media', () => {
   const pack = JSON.parse(fs.readFileSync(path.join(__dirname, '../server/data/competition_pack.json'), 'utf-8'));
   const r3 = pack.rounds[2];
   assert.strictEqual(r3.questions.length, 12, 'Round 3 must have 12 questions');
   for (let i = 1; i <= 12; i++) {
     const fn = i < 10 ? `audio_track_0${i}.mp3` : `audio_track_${i}.mp3`;
-    assert.ok(fs.existsSync(path.join(__dirname, '../public/media', fn)), `Audio file ${fn} must exist in public/media`);
+    assert.ok(fs.existsSync(path.join(__dirname, '../storage/media', fn)), `Audio file ${fn} must exist in storage/media`);
   }
 });
 
@@ -69,9 +69,11 @@ test('Round 4: 5-question Speed Tiebreaker, Post-Round Leaderboard & Cross-Tab S
   assert.strictEqual(r4.speedBonusXp, 50);
   assert.strictEqual(r4.questions.length, 5, 'Tiebreaker must have exactly 5 questions');
 
-  assert.ok(fs.existsSync(path.join(__dirname, '../public/media/img_cat_res01.png')), 'tb_q1 image must exist');
-  assert.ok(fs.existsSync(path.join(__dirname, '../public/media/audio_tb_03.mp3')), 'tb_q3 audio must exist');
-  assert.ok(fs.existsSync(path.join(__dirname, '../public/media/img_tb_04.png')), 'tb_q4 image must exist');
+  assert.ok(fs.existsSync(path.join(__dirname, '../storage/media/img_cat_res01.png')), 'tb_q1 image must exist in storage/media');
+  assert.ok(fs.existsSync(path.join(__dirname, '../storage/media/audio_tb_03.mp3')), 'tb_q3 audio must exist in storage/media');
+  assert.ok(fs.existsSync(path.join(__dirname, '../storage/media/img_tb_04.png')), 'tb_q4 image must exist in storage/media');
+
+  const packData = JSON.parse(fs.readFileSync(path.join(__dirname, '../server/data/competition_pack.json'), 'utf-8'));
 
   const indexHtml = fs.readFileSync(path.join(__dirname, '../public/index.html'), 'utf-8');
   assert.ok(indexHtml.includes('id="hStartRound4Btn"'), 'Host drawer must include Tiebreaker launch button');
@@ -116,12 +118,13 @@ test('Round 4: 5-question Speed Tiebreaker, Post-Round Leaderboard & Cross-Tab S
 
   const hostBus = new hostWindow.UniversalNetworkBus();
   hostBus.initP2P();
-  const hostEngine = hostBus.activateHostEngine('123456');
+  const hostEngine = hostBus.activateHostEngine('123456', packData);
 
   const playerBus = new playerWindow.UniversalNetworkBus();
   playerBus.initP2P();
 
-  // Player in separate tab MUST NOT spin up a local host engine!
+  // Player in separate tab MUST start disconnected & NOT spin up a local host engine!
+  assert.strictEqual(playerBus.connected, false);
   assert.strictEqual(playerBus.authoritativeEngine, null);
 
   let lastPlayerState = null;
@@ -145,14 +148,22 @@ test('Round 4: 5-question Speed Tiebreaker, Post-Round Leaderboard & Cross-Tab S
   assert.strictEqual(lastPlayerState.status, 'question_active');
   assert.strictEqual(lastPlayerState.question.id, 'tb_q1');
 
-  // Verify Player submission across tab awards 100 + 50 first-correct speed bonus
+  // Verify Player submission does NOT expose correctness or award XP before official reveal!
   const q = hostEngine.getActiveQuestion();
   const subRes = await new Promise((resolve) => {
     playerBus.emit('player_submit', { questionId: q.id, chosenOption: q.answer, actionId: 'a1' }, resolve);
   });
-  assert.strictEqual(subRes.isFirstCorrect, true);
-  assert.strictEqual(subRes.deltaXp, 150);
-  assert.strictEqual(subRes.balance, 250);
+  assert.strictEqual(subRes.success, true);
+  assert.strictEqual(subRes.recorded, true);
+  assert.strictEqual(subRes.isCorrect, undefined);
+  assert.strictEqual(subRes.balance, 100);
+
+  // XP (+100 + 50 speed bonus = 250) is awarded strictly upon reveal!
+  await hostEngine.revealAnswer();
+  assert.strictEqual(lastPlayerState.status, 'reveal');
+  assert.strictEqual(lastPlayerState.player.balance, 250);
+  assert.strictEqual(lastPlayerState.player.result.speedBonusEarned, true);
+  assert.strictEqual(lastPlayerState.player.result.deltaXp, 150);
 
   // Verify Round 1 finishing automatically transitions to Leaderboard (round_standings)
   hostEngine.session.currentRound = 1;
@@ -160,4 +171,5 @@ test('Round 4: 5-question Speed Tiebreaker, Post-Round Leaderboard & Cross-Tab S
   await hostEngine.nextQuestion();
   assert.strictEqual(lastPlayerState.status, 'round_standings');
   assert.strictEqual(lastPlayerState.standings.length, 1);
+  if (hostEngine.timerHandle) clearTimeout(hostEngine.timerHandle);
 });

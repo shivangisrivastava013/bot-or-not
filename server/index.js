@@ -14,30 +14,49 @@ const media = require('./media');
 const GameManager = require('./game');
 
 const PORT = process.env.PORT || 3000;
-const SESSION_SECRET = process.env.SESSION_SECRET || 'bot_or_not_dev_secret_key_8921';
-const HOST_PASSWORD_HASH = process.env.HOST_PASSWORD_HASH || 'gwics2026';
+const SESSION_SECRET = process.env.SESSION_SECRET || require('crypto').randomBytes(32).toString('hex');
+let HOST_PASSWORD_HASH = process.env.HOST_PASSWORD_HASH || process.env.HOST_PASSWORD || '';
+if (!HOST_PASSWORD_HASH && process.env.NODE_ENV !== 'production') {
+  const ephemeralPwd = require('crypto').randomBytes(6).toString('hex');
+  HOST_PASSWORD_HASH = ephemeralPwd;
+  console.log(`[AUTH] No HOST_PASSWORD_HASH set. Generated temporary dev password: ${ephemeralPwd}`);
+}
 
 const app = express();
+app.set('trust proxy', 1);
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
     origin: process.env.PUBLIC_ORIGIN || '*',
-    methods: ['GET', 'POST']
+    methods: ['GET', 'POST'],
+    credentials: true
   }
+});
+
+// Configure CORS for separate static frontends (e.g., Vercel custom domain -> backend API)
+app.use((req, res, next) => {
+  const allowedOrigin = process.env.PUBLIC_ORIGIN || req.headers.origin || '*';
+  res.setHeader('Access-Control-Allow-Origin', allowedOrigin);
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
 });
 
 // Configure Helmet with Content-Security-Policy supporting fonts and WebSockets
 app.use(
   helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net"],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
-        imgSrc: ["'self'", "data:", "blob:"],
-        mediaSrc: ["'self'", "data:", "blob:"],
-        connectSrc: ["'self'", "ws:", "wss:"]
+        imgSrc: ["'self'", "data:", "blob:", "https:"],
+        mediaSrc: ["'self'", "data:", "blob:", "https:"],
+        connectSrc: ["'self'", "ws:", "wss:", "https:", "http:"]
       }
     }
   })
@@ -105,6 +124,7 @@ app.post('/api/host/login', authLimiter, async (req, res) => {
   req.session.isHost = true;
   const hostToken = 'host_' + require('crypto').randomBytes(16).toString('hex');
   req.session.hostToken = hostToken;
+  auth.registerHostToken(hostToken);
 
   res.json({ success: true, hostToken });
 });
@@ -172,31 +192,33 @@ io.on('connection', (socket) => {
       const session = gameManager.session;
       if (!session) throw new Error('No active game session.');
 
-      // Reject if submissions locked or expired
-      if (session.status !== 'question_active' && session.status !== 'practice_active' && session.status !== 'showdown_voting') {
+      // Reject if submissions locked, paused, or expired
+      if (session.status !== 'question_active' && session.status !== 'practice_active') {
         throw new Error('Submissions are currently locked.');
+      }
+      if (session.isPaused) {
+        throw new Error('Question timer is currently paused.');
       }
 
       const now = Date.now();
-      if (session.deadlineMs > 0 && now > session.deadlineMs + 1000) {
+      if (session.deadlineMs > 0 && now > session.deadlineMs) {
         throw new Error('Submission deadline has passed.');
       }
 
-      const { questionId, chosenOption, actionId } = payload;
+      const { questionId, chosenOption, actionId } = payload || {};
       const q = gameManager.getActiveQuestion();
       if (!q) throw new Error('No active question to answer.');
 
-      const activeQId = q.id || 'round_4_showdown';
-      if (questionId !== activeQId) {
+      const activeQId = q.id;
+      if (!activeQId || questionId !== activeQId) {
         throw new Error('Submitted question ID does not match active question.');
       }
 
-      let isCorrect = false;
-      if (session.status === 'showdown_voting') {
-        isCorrect = (chosenOption === session.showdownMappings?.correctAnswer);
-      } else {
-        isCorrect = (chosenOption === q.answer);
+      if (!Array.isArray(q.options) || !q.options.includes(chosenOption)) {
+        throw new Error('Submitted option is not a permitted choice.');
       }
+
+      const isCorrect = (chosenOption === q.answer);
 
       const subRes = await scoring.submitAnswer(session.id, info.playerId, activeQId, chosenOption, isCorrect, actionId);
       if (!subRes.success) {
@@ -233,6 +255,12 @@ io.on('connection', (socket) => {
       if (session.status !== 'question_active' && session.status !== 'practice_active') {
         throw new Error('Hints can only be purchased while a question is active.');
       }
+      if (session.isPaused) {
+        throw new Error('Hints cannot be purchased while the question is paused.');
+      }
+      if (session.deadlineMs > 0 && Date.now() > session.deadlineMs) {
+        throw new Error('Question deadline has passed.');
+      }
 
       const q = gameManager.getActiveQuestion();
       if (!q) throw new Error('No active question.');
@@ -241,9 +269,9 @@ io.on('connection', (socket) => {
         throw new Error('No hints are allowed during the Tiebreaker round.');
       }
 
-      const { questionId, actionId } = payload;
-      const activeQId = q.id || 'round_4_showdown';
-      if (questionId !== activeQId) {
+      const { questionId, actionId } = payload || {};
+      const activeQId = q.id;
+      if (!activeQId || questionId !== activeQId) {
         throw new Error('Question ID mismatch.');
       }
 
@@ -280,7 +308,7 @@ io.on('connection', (socket) => {
       let authorized = false;
 
       if (hostToken) {
-        authorized = true;
+        authorized = auth.isValidHostToken(hostToken);
       } else if (password) {
         authorized = await auth.verifyPassword(password, HOST_PASSWORD_HASH);
       }
@@ -289,6 +317,9 @@ io.on('connection', (socket) => {
         throw new Error('Unauthorized host access.');
       }
 
+      if (!gameManager.session) {
+        await gameManager.restoreLatestSession();
+      }
       if (!gameManager.session) {
         await gameManager.createSession();
       }
@@ -325,6 +356,10 @@ io.on('connection', (socket) => {
       switch (action) {
         case 'create_session':
           await gameManager.createSession(params?.pack || null);
+          break;
+        case 'quick_start':
+          await gameManager.startRoundIntro(1);
+          await gameManager.startPreparationCountdown();
           break;
         case 'advance_intro':
           await gameManager.advanceToIntro();
@@ -500,8 +535,11 @@ io.on('connection', (socket) => {
 async function startServer() {
   await runMigrations();
   await gameManager.initialize();
-  // Create initial game session immediately so PIN is available
-  await gameManager.createSession();
+  // Restore persisted session on reboot/refresh, or create a new one if none exists
+  const restored = await gameManager.restoreLatestSession();
+  if (!restored) {
+    await gameManager.createSession();
+  }
 
   server.listen(PORT, () => {
     console.log(`[SERVER] BOT OR NOT? platform live at http://localhost:${PORT}`);
