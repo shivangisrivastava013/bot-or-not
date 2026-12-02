@@ -43,8 +43,10 @@ class UniversalNetworkBus {
         return String(window.BOT_OR_NOT_BACKEND_URL).replace(/\/+$/, '');
       }
       if (typeof document !== 'undefined') {
+        const hostname = (typeof window !== 'undefined' && window.location) ? window.location.hostname : '';
+        const isLocalHost = (hostname === 'localhost' || hostname === '127.0.0.1');
         const meta = document.querySelector('meta[name="backend-url"]');
-        if (meta && meta.content && meta.content.trim()) {
+        if (!isLocalHost && meta && meta.content && meta.content.trim()) {
           return meta.content.trim().replace(/\/+$/, '');
         }
       }
