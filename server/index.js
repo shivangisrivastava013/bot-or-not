@@ -72,6 +72,7 @@ const sessionMiddleware = session({
   cookie: {
     secure: process.env.NODE_ENV === 'production',
     httpOnly: true,
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
     maxAge: 1000 * 60 * 60 * 24 // 24 hours
   }
 });
@@ -129,9 +130,19 @@ app.post('/api/host/login', authLimiter, async (req, res) => {
   res.json({ success: true, hostToken });
 });
 
+function isAuthorizedHostHttp(req) {
+  if (req.session && req.session.isHost) return true;
+  const authHeader = req.headers.authorization || '';
+  if (authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim();
+    return auth.isValidHostToken(token);
+  }
+  return false;
+}
+
 // Issue projector pairing token
 app.post('/api/host/projector-token', (req, res) => {
-  if (!req.session || !req.session.isHost) {
+  if (!isAuthorizedHostHttp(req)) {
     return res.status(403).json({ error: 'Unauthorized.' });
   }
   if (!gameManager.session) {
@@ -143,7 +154,7 @@ app.post('/api/host/projector-token', (req, res) => {
 
 // Issue showdown writer token
 app.post('/api/host/writer-token', (req, res) => {
-  if (!req.session || !req.session.isHost) {
+  if (!isAuthorizedHostHttp(req)) {
     return res.status(403).json({ error: 'Unauthorized.' });
   }
   const { writerId, writerName } = req.body;

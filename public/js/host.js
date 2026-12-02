@@ -214,8 +214,10 @@ class HostClient {
     const apiBase = this.socket.getApiBase ? this.socket.getApiBase() : '';
     let tokenParam = '';
     try {
+      const headers = this.hostToken ? { Authorization: `Bearer ${this.hostToken}` } : {};
       const resp = await fetch(`${apiBase}/api/host/projector-token`, {
         method: 'POST',
+        headers,
         credentials: 'include'
       });
       if (resp.ok) {
