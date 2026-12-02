@@ -96,6 +96,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     bus.emit('projector_audio_finished', { pin: stagePinDisplay.textContent || pin });
   });
 
+  roomAudioPlayer.addEventListener('error', () => {
+    if (stageWaveformContainer) stageWaveformContainer.classList.remove('is-playing');
+    if (stagePlayAudioFallbackBtn) stagePlayAudioFallbackBtn.style.display = 'inline-block';
+  });
+
   function joinProjectorRoom() {
     bus.emit('projector_join', { token, pin }, (res) => {
       if (res && res.success && res.state) {

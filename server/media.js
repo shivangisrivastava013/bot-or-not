@@ -73,18 +73,18 @@ function createMediaHandler(getActiveMediaIdFn) {
 
     // 1. If public (e.g. practice), always allow
     if (item.isPublic) {
-      return serveFile(res, item);
+      return serveFile(req, res, item);
     }
 
     // 2. If host session, allow
     if (req.session && req.session.isHost) {
-      return serveFile(res, item);
+      return serveFile(req, res, item);
     }
 
     // 3. Otherwise, verify that this media is associated with the CURRENT active question
     const activeMediaId = getActiveMediaIdFn();
     if (activeMediaId && activeMediaId === mediaId) {
-      return serveFile(res, item);
+      return serveFile(req, res, item);
     }
 
     return res.status(403).json({
@@ -93,10 +93,33 @@ function createMediaHandler(getActiveMediaIdFn) {
   };
 }
 
-function serveFile(res, item) {
+function serveFile(req, res, item) {
   if (fs.existsSync(item.filePath)) {
+    const stat = fs.statSync(item.filePath);
+    const total = stat.size;
     res.setHeader('Content-Type', item.mimeType);
+    res.setHeader('Accept-Ranges', 'bytes');
     res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
+
+    const rangeHeader = req.headers && req.headers.range;
+    if (rangeHeader) {
+      const match = String(rangeHeader).match(/bytes=(\d*)-(\d*)/);
+      if (match) {
+        const start = match[1] ? parseInt(match[1], 10) : 0;
+        const end = match[2] ? Math.min(total - 1, parseInt(match[2], 10)) : total - 1;
+        if (start >= 0 && start <= end && start < total) {
+          res.status(206);
+          res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
+          res.setHeader('Content-Length', end - start + 1);
+          return fs.createReadStream(item.filePath, { start, end }).pipe(res);
+        }
+        res.status(416);
+        res.setHeader('Content-Range', `bytes */${total}`);
+        return res.end();
+      }
+    }
+
+    res.setHeader('Content-Length', total);
     return fs.createReadStream(item.filePath).pipe(res);
   } else {
     // If file missing on disk (e.g. in test env), return SVG placeholder or 404

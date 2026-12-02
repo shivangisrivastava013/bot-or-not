@@ -421,11 +421,16 @@ class GameManager {
     this.session.isPaused = false;
     this.session.audioReplayed = false;
 
-    // Audio rounds begin in projector playback phase; voting opens once projector finishes clip
+    // Audio rounds begin in projector playback phase; voting opens once projector finishes clip (with 20s auto-open safety net)
     if (question.type === 'audio') {
       this.session.status = 'audio_playback';
       this.session.deadlineMs = 0;
       this.session.revision++;
+      this.timerHandle = setTimeout(() => {
+        if (this.session && this.session.status === 'audio_playback') {
+          this.openAudioVotingPeriod();
+        }
+      }, 20000);
       this.broadcastState();
       return;
     }
@@ -477,6 +482,12 @@ class GameManager {
     this.session.isPaused = true;
     this.session.pausedRemainingMs = remaining;
     this.session.revision++;
+
+    this.timerHandle = setTimeout(() => {
+      if (this.session && this.session.status === 'audio_playback') {
+        this.openAudioVotingPeriod();
+      }
+    }, 20000);
 
     this.broadcastState();
   }
