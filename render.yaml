@@ -2,7 +2,7 @@ services:
   - type: web
     name: bot-or-not
     env: node
-    plan: starter
+    plan: free
     buildCommand: npm install
     startCommand: npm start
     envVars:
@@ -14,6 +14,8 @@ services:
         generateValue: true
       - key: HOST_PASSWORD_HASH
         sync: false
+      - key: PUBLIC_ORIGIN
+        sync: false
       - key: DATABASE_URL
         fromDatabase:
           name: bot-or-not-db
@@ -21,6 +23,6 @@ services:
 
 databases:
   - name: bot-or-not-db
-    plan: starter
+    plan: free
     databaseName: bot_or_not
     user: bot_or_not_user
